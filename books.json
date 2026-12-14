@@ -1,5 +1,10 @@
 [
   {
+    "title": "The Eagle & the Beetle",
+    "category": "Elementary (Lower)",
+    "file": "The Eagle & the Beetle.html"
+  },
+  {
     "title": "The Fox & the Crow",
     "category": "Elementary (Middle)",
     "file": "The Fox & the Crow.html"
@@ -10,8 +15,8 @@
     "file": "The Hare & the Tortoise.html"
   },
   {
-    "title": "The Mother & the Wolf",
-    "category": "Junior High",
+    "title": "我的有聲電子書",
+    "category": "Elementary (Lower)",
     "file": "The Mother & the Wolf.html"
   }
 ]
