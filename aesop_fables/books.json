@@ -5,6 +5,21 @@
     "file": "Belling the Cat.html"
   },
   {
+    "title": "Hercules & the Wagoner",
+    "category": "H",
+    "file": "Hercules & the Wagoner.html"
+  },
+  {
+    "title": "The Ant & the Dove",
+    "category": "A",
+    "file": "The Ant & the Dove.html"
+  },
+  {
+    "title": "The Boy & the Filberts",
+    "category": "B",
+    "file": "The Boy & the Filberts.html"
+  },
+  {
     "title": "The Cock & the Fox",
     "category": "C",
     "file": "The Cock & the Fox.html"
@@ -15,14 +30,59 @@
     "file": "The Crow & the Pitcher.html"
   },
   {
+    "title": "The Dog & His Reflection",
+    "category": "D",
+    "file": "The Dog & His Reflection.html"
+  },
+  {
+    "title": "The Dog, the Cock, & the Fox",
+    "category": "D",
+    "file": "The Dog, the Cock, & the Fox.html"
+  },
+  {
+    "title": "The Eagle & the Beetle",
+    "category": "E",
+    "file": "The Eagle & the Beetle.html"
+  },
+  {
+    "title": "The Eagle & the Jackdaw",
+    "category": "E",
+    "file": "The Eagle & the Jackdaw.html"
+  },
+  {
+    "title": "The Fisherman & the Little Fish",
+    "category": "F",
+    "file": "The Fisherman & the Little Fish.html"
+  },
+  {
+    "title": "The Fox & the Crow",
+    "category": "F",
+    "file": "The Fox & the Crow.html"
+  },
+  {
+    "title": "The Fox & the Goat",
+    "category": "F",
+    "file": "The Fox & the Goat.html"
+  },
+  {
     "title": "The Fox & the Grapes",
     "category": "F",
     "file": "The Fox & the Grapes.html"
   },
   {
+    "title": "The Fox & the Leopard",
+    "category": "F",
+    "file": "The Fox & the Leopard.html"
+  },
+  {
     "title": "The Fox & the Stork",
     "category": "F",
     "file": "The Fox & the Stork.html"
+  },
+  {
+    "title": "The Frog & the Mouse",
+    "category": "F",
+    "file": "The Frog & the Mouse.html"
   },
   {
     "title": "The Frogs & the Ox",
@@ -35,6 +95,16 @@
     "file": "The Gnat & the Bull.html"
   },
   {
+    "title": "The Hare & His Ears",
+    "category": "H",
+    "file": "The Hare & His Ears.html"
+  },
+  {
+    "title": "The Hare & the Tortoise",
+    "category": "H",
+    "file": "The Hare & the Tortoise.html"
+  },
+  {
     "title": "The Heron",
     "category": "H",
     "file": "The Heron.html"
@@ -43,6 +113,16 @@
     "title": "The Lion & the Mouse",
     "category": "L",
     "file": "The Lion & the Mouse.html"
+  },
+  {
+    "title": "The Man & the Satyr",
+    "category": "M",
+    "file": "The Man & the Satyr.html"
+  },
+  {
+    "title": "The Mother & the Wolf",
+    "category": "M",
+    "file": "The Mother & the Wolf.html"
   },
   {
     "title": "The Oak & the Reeds",
@@ -65,6 +145,11 @@
     "file": "The Stag & His Reflection.html"
   },
   {
+    "title": "The Tortoise & the Ducks",
+    "category": "T",
+    "file": "The Tortoise & the Ducks.html"
+  },
+  {
     "title": "The Town Mouse & the Country Mouse",
     "category": "T",
     "file": "The Town Mouse & the Country Mouse.html"
@@ -83,5 +168,20 @@
     "title": "The Wolf & the Crane",
     "category": "W",
     "file": "The Wolf & the Crane.html"
+  },
+  {
+    "title": "The Wolf & the Kid",
+    "category": "W",
+    "file": "The Wolf & the Kid.html"
+  },
+  {
+    "title": "The Wolf in Sheep's Clothing",
+    "category": "W",
+    "file": "The Wolf in Sheep's Clothing.html"
+  },
+  {
+    "title": "The Young Crab & His Mother",
+    "category": "Y",
+    "file": "The Young Crab & His Mother.html"
   }
 ]
