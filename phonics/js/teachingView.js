@@ -124,6 +124,7 @@ export class TeachingView {
       btn.classList.remove('animate-ring');
       void btn.offsetWidth;
       btn.classList.add('animate-ring');
+      this.storage.recordTeachingActivity({ phonemeId: this.state.phonemeId });
       this.audioEngine.playPhoneme(this.state.phonemeId);
     });
 
@@ -160,14 +161,18 @@ export class TeachingView {
     document.getElementById('btn-blend-play').addEventListener('click', () => this.playBlending());
     document.getElementById('btn-word-play').addEventListener('click', () => {
       const w = this.wordMap.get(this.state.wordId);
-      if (w) this.audioEngine.playWord(w);
+      if (w) {
+        this.storage.recordTeachingActivity({ wordId: w.id });
+        this.audioEngine.playWord(w);
+      }
     });
     document.getElementById('btn-random-word').addEventListener('click', () => this.pickRandomWord());
 
     document.addEventListener('keydown', (e) => {
       const teachingVisible = !document.getElementById('view-teaching').classList.contains('hidden');
       const modalOpen = !document.getElementById('modal-audio').classList.contains('hidden') ||
-                        !document.getElementById('modal-sync').classList.contains('hidden');
+                        !document.getElementById('modal-sync').classList.contains('hidden') ||
+                        !document.getElementById('modal-cert').classList.contains('hidden');
       if (!teachingVisible || modalOpen) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
       if (e.key === 'ArrowLeft') this.navigateWord(-1);
@@ -293,6 +298,7 @@ export class TeachingView {
     this.state.spellingFilter = 'ALL';
     const words = this.getFilteredWords();
     if (words.length > 0) this.state.wordId = words[0].id;
+    this.storage.recordTeachingActivity({ phonemeId: p.id });
     this._persistBookmark();
     this.renderAll();
   }
@@ -419,6 +425,7 @@ export class TeachingView {
         el.classList.remove('animate-pop');
         void el.offsetWidth;
         el.classList.add('animate-pop');
+        this.storage.recordTeachingActivity({ phonemeId: pid });
         this.audioEngine.playPhoneme(pid);
       });
     });
@@ -440,12 +447,14 @@ export class TeachingView {
     this.renderStage();
     this.renderWordBank();
     const nextWord = this.wordMap.get(this.state.wordId);
+    this.storage.recordTeachingActivity({ wordId: nextWord.id });
     setTimeout(() => this.audioEngine.playWord(nextWord), 100);
   }
 
   playBlending() {
     const wordObj = this.wordMap.get(this.state.wordId);
     if (!wordObj) return;
+    this.storage.recordTeachingActivity({ phonemeId: this.state.phonemeId, wordId: wordObj.id, blended: true });
     const container = document.getElementById('stage-word-container');
     const clearAll = () => {
       container.classList.remove('animate-pop');
@@ -483,6 +492,7 @@ export class TeachingView {
     this._persistBookmark();
     this.renderStage();
     this.renderWordBank();
+    this.storage.recordTeachingActivity({ wordId: chosen.id });
     this.audioEngine.playWord(chosen);
   }
 
@@ -518,7 +528,10 @@ export class TeachingView {
         this.renderStage();
         this.renderWordBank();
         const w = this.wordMap.get(this.state.wordId);
-        if (w) this.audioEngine.playWord(w);
+        if (w) {
+          this.storage.recordTeachingActivity({ wordId: w.id });
+          this.audioEngine.playWord(w);
+        }
       });
     });
   }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Phonics 音標拼讀教室｜自然發音互動教學與練習</title>
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=3" />
 </head>
 <body>
   <!-- ==================== 頂部全域導覽列 ==================== -->
@@ -22,6 +22,7 @@
         <nav class="seg-switch" aria-label="主模式切換">
           <button id="tab-teaching" class="seg-btn active" type="button">📖 教學區</button>
           <button id="tab-practice" class="seg-btn" type="button">🎯 互動練習區</button>
+          <button id="tab-exam" class="seg-btn" type="button">🏆 測驗區</button>
         </nav>
       </div>
 
@@ -273,6 +274,111 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== 模組 C：測驗區（6 關 × 50 字 = 300 字全挖空認證） ==================== -->
+    <section id="view-exam" class="view-stack hidden">
+      <!-- 1. 6 關大廳與證書標準總覽 -->
+      <div id="exam-lobby" class="view-stack">
+        <div class="panel exam-hero">
+          <div class="exam-hero-left">
+            <span class="count-pill" style="background:var(--warn-soft); color:var(--warn); border:1px solid var(--warn-border);">🏆 進階 300 字全挖空測驗（6 關 × 50 字）</span>
+            <h2 style="margin:8px 0 4px; font-size:1.28rem; font-weight:900;">拼讀認證挑戰大廳</h2>
+            <p id="exam-lobby-stats" style="margin:0; font-size:0.84rem; color:var(--text-secondary); font-weight:700;"></p>
+            <p style="margin:6px 0 0; font-size:0.8rem; color:var(--text-muted); font-weight:600;">
+              計分：每題滿分 2 分（一次全對 2 分／訂正過關 1 分），單關滿分 100 分。
+              <strong>證書標準：6 關皆 ≥ 80 分拿進階認證 🏆、皆 ≥ 90 分拿金牌大師 👑</strong>（未滿 60 分完賽亦登記鼓勵勳章）。
+            </p>
+          </div>
+          <div class="exam-hero-right">
+            <div style="text-align:right;">
+              <div style="font-size:0.74rem; font-weight:800; color:var(--text-muted);">6 關總累積得分</div>
+              <div id="exam-lobby-total-score" style="font-size:1.5rem; font-weight:900; color:var(--warn);">0 / 600 分</div>
+            </div>
+            <button id="btn-exam-open-cert" class="btn btn-lg btn-magic" type="button">🎓 檢視／列印學習證書</button>
+          </div>
+        </div>
+
+        <div id="exam-stages-grid" class="exam-stages-grid"></div>
+
+        <div class="panel exam-legend">
+          <strong>🏅 單關鼓勵分級標準（供老師口頭說明與學生對照）：</strong>
+          <span>👑 90+ 金牌大師</span>
+          <span>🥇 80–89 銀牌通過</span>
+          <span>🥈 60–79 穩步進階</span>
+          <span>🌿 40–59 努力成長</span>
+          <span>🌱 1–39 勇敢起步</span>
+          <span>🧭 挑戰中（自動存檔）</span>
+        </div>
+      </div>
+
+      <!-- 2. 測驗作答畫布（全挖空＋選項靜音） -->
+      <div id="exam-active" class="panel-stage prac-canvas hidden">
+        <div class="prac-head">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <button id="btn-exam-back-lobby" class="btn btn-sm" type="button">← 返回 6 關大廳</button>
+            <div>
+              <span id="exam-active-stage-name" class="count-pill" style="background:var(--warn-soft); color:var(--warn);"></span>
+              <span class="count-pill" style="margin-left:6px;">📝 全挖空測驗（選項靜音）</span>
+            </div>
+          </div>
+          <div class="stage-bar-group">
+            <button id="btn-exam-play" class="btn btn-primary btn-sm" type="button">🔊 聽單字</button>
+            <button id="btn-exam-play-slow" class="btn btn-sm" type="button">🐢 慢速</button>
+          </div>
+        </div>
+
+        <div class="prac-progress-row" style="margin-top:0; padding-top:0; border-top:none;">
+          <span id="exam-progress-text" style="font-size:0.82rem; font-weight:800; color:var(--text-secondary);">第 1 / 50 題</span>
+          <div class="progress-track">
+            <div id="exam-progress-fill" class="progress-fill" style="width:2%"></div>
+          </div>
+          <span id="exam-score-text" class="score-pill">本關得分：0 / 100</span>
+        </div>
+
+        <div class="prac-prompt-box">
+          <div id="exam-prompt-container" class="prac-prompt-stage"></div>
+        </div>
+
+        <div id="exam-feedback-banner" class="feedback-banner hidden">
+          <div id="exam-feedback-text"></div>
+          <div id="exam-feedback-actions"></div>
+        </div>
+
+        <div>
+          <div class="option-pool-head">
+            <span>音標選項池（拖拉或點擊放入上方全部空格，再按送出檢核）</span>
+            <span style="color:var(--warn);">📝 進階測驗模式：選項靜音，每題一次全對 2 分／訂正過關 1 分</span>
+          </div>
+          <div id="exam-option-pool" class="option-pool"></div>
+        </div>
+
+        <div class="prac-actions">
+          <div class="stage-bar-group">
+            <button id="btn-exam-reset-q" class="btn btn-sm" type="button">🔄 重設本題</button>
+            <button id="btn-exam-return-wrong" class="btn btn-sm btn-danger-soft" type="button" disabled>↩ 一鍵退回錯卡</button>
+          </div>
+          <div class="stage-bar-group">
+            <button id="btn-exam-check" class="btn btn-lg btn-success" type="button">✅ 送出檢核</button>
+            <button id="btn-exam-next" class="btn btn-lg btn-primary hidden" type="button">下一題 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 單關完賽結算面板 -->
+      <div id="exam-result" class="panel-stage summary-box hidden">
+        <div id="exam-res-icon" class="summary-stars">👑</div>
+        <h2 id="exam-res-title" style="margin:0; font-size:1.5rem;"></h2>
+        <div id="exam-res-score" style="font-size:2rem; font-weight:900; color:var(--primary);"></div>
+        <p id="exam-res-breakdown" style="margin:0; font-size:0.95rem; font-weight:700; color:var(--text-secondary);"></p>
+        <p id="exam-res-encourage" style="margin:0; font-size:0.95rem; font-weight:700; color:var(--success); max-width:520px;"></p>
+
+        <div class="stage-bar-group" style="margin-top:8px;">
+          <button id="btn-exam-res-cert" class="btn btn-lg btn-magic" type="button">🎓 檢視／列印學習證書</button>
+          <button id="btn-exam-res-lobby" class="btn btn-lg btn-primary" type="button">← 返回 6 關大廳</button>
+          <button id="btn-exam-res-clear" class="btn btn-lg btn-danger-soft" type="button">🗑️ 清除本關重考</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ==================== 彈窗 1：44 音素音檔狀態檢視 ==================== -->
@@ -384,9 +490,141 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 3：三區學習歷程與認證證書 ==================== -->
+  <div id="modal-cert" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-cert-title">
+    <div class="modal-card modal-cert-card">
+      <div class="modal-header no-print">
+        <h3 id="modal-cert-title">🎓 學習歷程與拼讀認證證書</h3>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="btn-cert-print" class="btn btn-sm btn-primary" type="button">🖨️ 列印 / 存成 PDF</button>
+          <button class="modal-close" data-close-modal="modal-cert" type="button" aria-label="關閉">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="cert-controls no-print">
+          <div class="field">
+            <label for="cert-in-name">學生姓名</label>
+            <input id="cert-in-name" type="text" placeholder="輸入姓名（如 王小明）" />
+          </div>
+          <div class="field">
+            <label for="cert-in-class">班級／校名</label>
+            <input id="cert-in-class" type="text" placeholder="輸入班級（如 501 班）" />
+          </div>
+          <div class="field">
+            <label for="cert-in-note">老師鼓勵評語（可自由修改）</label>
+            <input id="cert-in-note" type="text" placeholder="輸入鼓勵評語..." />
+          </div>
+        </div>
+
+        <article id="cert-paper" class="cert-paper cert-theme-effort">
+          <div class="cert-border-outer">
+            <div class="cert-border-inner">
+              <header class="cert-head">
+                <div>
+                  <span class="cert-ribbon">🌟 PHONICS 音標拼讀教室｜官方學習歷程與認證</span>
+                  <h2 id="cert-main-title" class="cert-title">努力學習歷程證書</h2>
+                  <p id="cert-subtitle" class="cert-sub"></p>
+                </div>
+                <div class="cert-seal">
+                  <span id="cert-seal-icon" class="cert-seal-icon">🌟</span>
+                  <span id="cert-seal-label" class="cert-seal-label">努力學習</span>
+                </div>
+              </header>
+
+              <div class="cert-recipient">
+                <div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:10px;">
+                  <span class="cert-label">學習者</span>
+                  <strong id="cert-out-name" class="cert-name">學習者</strong>
+                  <span id="cert-out-class" class="count-pill"></span>
+                </div>
+                <div class="cert-date">日期：<strong id="cert-out-date"></strong></div>
+              </div>
+
+              <div class="cert-zones-grid">
+                <section class="cert-zone-card zone-teach">
+                  <div class="cert-zone-head">
+                    <h4>📖 教學區探索紀錄</h4>
+                    <span id="cert-teach-pill" class="count-pill"></span>
+                  </div>
+                  <div class="cert-bar-row">
+                    <span>已探索音素進度</span>
+                    <strong id="cert-teach-phonemes"></strong>
+                  </div>
+                  <div class="progress-track"><div id="cert-teach-bar" class="progress-fill" style="background:#e11d48;"></div></div>
+                  <div class="cert-chips">
+                    <span>🗣️ 聽讀單字：<strong id="cert-teach-words">0</strong> 字</span>
+                    <span>🔊 逐音拼讀：<strong id="cert-teach-blends">0</strong> 次</span>
+                  </div>
+                </section>
+
+                <section class="cert-zone-card zone-prac">
+                  <div class="cert-zone-head">
+                    <h4>🎯 互動練習區紀錄</h4>
+                    <span id="cert-prac-pill" class="count-pill"></span>
+                  </div>
+                  <div class="cert-bar-row">
+                    <span>練習一次答對率</span>
+                    <strong id="cert-prac-acc">0%</strong>
+                  </div>
+                  <div class="progress-track"><div id="cert-prac-bar" class="progress-fill" style="background:#0284c7;"></div></div>
+                  <div class="cert-chips">
+                    <span>🏁 完成回合：<strong id="cert-prac-rounds">0</strong> 回</span>
+                    <span>✏️ 累計練習：<strong id="cert-prac-qs">0</strong> 題</span>
+                  </div>
+                </section>
+              </div>
+
+              <section class="cert-exam-section">
+                <div class="cert-exam-head">
+                  <div>
+                    <h4>🏆 進階 300 字全挖空測驗（6 關 × 50 字）</h4>
+                    <div class="cert-exam-rule">每題滿分 2 分（一次全對 2 分／訂正過關 1 分），每關滿分 100 分</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="cert-label">總累積得分</div>
+                    <strong id="cert-exam-total" class="cert-exam-total">0 / 600 分</strong>
+                  </div>
+                </div>
+
+                <div id="cert-stages-grid" class="cert-stages-grid"></div>
+
+                <div class="cert-legend">
+                  <span>勳章分級：</span>
+                  <span>👑 90+ 金牌大師</span>
+                  <span>🥇 80-89 銀牌通過</span>
+                  <span>🥈 60-79 穩步進階</span>
+                  <span>🌿 40-59 努力成長</span>
+                  <span>🌱 1-39 勇敢起步</span>
+                  <span>🧭 挑戰中</span>
+                </div>
+              </section>
+
+              <footer class="cert-footer">
+                <div class="cert-note-wrap">
+                  <div class="cert-label">💬 老師鼓勵與評語</div>
+                  <p id="cert-out-note" class="cert-note-box"></p>
+                </div>
+                <div class="cert-signs">
+                  <div class="cert-sign-col">
+                    <div class="cert-sign-line">6 關皆 ≥ 80 分認證</div>
+                    <div>證書標準</div>
+                  </div>
+                  <div class="cert-sign-col">
+                    <div class="cert-sign-line">&nbsp;</div>
+                    <div>指導老師簽章</div>
+                  </div>
+                </div>
+              </footer>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 容器 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=4"></script>
 </body>
 </html>

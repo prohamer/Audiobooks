@@ -9,14 +9,15 @@
 純靜態前端（免後端、免打包工具、無外部 CDN 相依）之自然發音 × KK／IPA 音標教學與互動練習網頁，可直接部署至 GitHub Pages 專案子路徑，並針對桌面、iPad 與教室大型觸控螢幕最佳化。
 
 ```text
-├── index.html                  # 主介面結構（頂部導覽、教學區、練習區、音檔／班級換機碼彈窗）
-├── css/styles.css              # 全站樣式、5 大分類色系 CSS 變數、觸控互動樣式
+├── index.html                  # 主介面結構（頂部三區導覽、教學區、互動練習區、測驗區、彈窗與證書）
+├── css/styles.css              # 全站樣式、5 大分類色系 CSS 變數、測驗 5 階色系與列印證書樣式
 ├── js/
-│   ├── app.js                  # 入口初始化、全域狀態（KK/IPA、語速）、彈窗與 #cls= 網址匯入
-│   ├── storageManager.js       # localStorage（phonics_classroom_v1）、多班級進度、TCH1/CLS1/STU1 換機碼
+│   ├── app.js                  # 入口初始化、三區分頁、全域狀態（KK/IPA、語速）、彈窗與 #cls= 網址匯入
+│   ├── storageManager.js       # localStorage（phonics_classroom_v1）、多班級進度、三區歷程、6 關測驗、換機碼
 │   ├── audioEngine.js          # 混合音訊引擎（AudioBuffer 快取、iOS Safari 解鎖、逐音拼讀排程）
 │   ├── teachingView.js         # 教學區（5 分類、清濁音配對、SVG Magic e 拱線、卡片/底線視圖）
-│   └── practiceView.js         # 互動練習區（3 題型、Pointer Events 拖拉＋點擊、智慧誘答池）
+│   ├── practiceView.js         # 互動練習區（3 題型、Pointer Events 拖拉＋點擊、智慧誘答池）
+│   └── examView.js             # 測驗區（6 關 × 50 字 = 300 字全挖空測驗、5 階鼓勵勳章、單關清除與可列印證書）
 ├── data/
 │   ├── phonemes.json           # 單一資料來源：44 個標準音素（純 ASCII ID）
 │   └── words.json              # 單一資料來源：345+ 單字（含 segments 音素切分與 magicEPair）

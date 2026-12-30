@@ -4,13 +4,14 @@
  * 以及頂部全域工具列、音檔檢視彈窗與多班級／師生換機碼彈窗。
  */
 
-import { HybridAudioEngine } from './audioEngine.js';
-import { StorageManager } from './storageManager.js';
-import { TeachingView, drawMagicArch } from './teachingView.js';
-import { PracticeView } from './practiceView.js';
+import { HybridAudioEngine } from './audioEngine.js?v=2';
+import { StorageManager } from './storageManager.js?v=2';
+import { TeachingView, drawMagicArch } from './teachingView.js?v=2';
+import { PracticeView } from './practiceView.js?v=4';
+import { ExamView } from './examView.js?v=3';
 
 const appState = {
-  mainMode: 'teaching', // 'teaching' | 'practice'
+  mainMode: 'teaching', // 'teaching' | 'practice' | 'exam'
   phoneticSystem: 'kk', // 'kk' | 'ipa'
   speechRate: 1.0,      // 1.0 | 0.75
   phonemes: [],
@@ -24,6 +25,7 @@ let storage = null;
 let audioEngine = null;
 let teachingView = null;
 let practiceView = null;
+let examView = null;
 
 function showToast(message, type = 'info') {
   const container = document.getElementById('toast-container');
@@ -76,18 +78,28 @@ function switchMainMode(mode) {
   audioEngine.stopAll();
   appState.mainMode = mode;
   const isTeach = mode === 'teaching';
+  const isPrac = mode === 'practice';
+  const isExam = mode === 'exam';
 
   document.getElementById('view-teaching').classList.toggle('hidden', !isTeach);
-  document.getElementById('view-practice').classList.toggle('hidden', isTeach);
-  document.getElementById('tab-teaching').classList.toggle('active', isTeach);
-  document.getElementById('tab-practice').classList.toggle('active', !isTeach);
+  document.getElementById('view-practice').classList.toggle('hidden', !isPrac);
+  document.getElementById('view-exam').classList.toggle('hidden', !isExam);
 
-  if (!isTeach) {
+  document.getElementById('tab-teaching').classList.toggle('active', isTeach);
+  document.getElementById('tab-practice').classList.toggle('active', isPrac);
+  document.getElementById('tab-exam').classList.toggle('active', isExam);
+
+  if (isPrac) {
     practiceView.refreshScopeOptions();
     if (practiceView.state.questions.length === 0) {
       practiceView.startRound();
     } else {
       requestAnimationFrame(() => drawMagicArch(document.getElementById('prac-prompt-container')));
+    }
+  } else if (isExam) {
+    examView.render();
+    if (examView.state.screen === 'active') {
+      requestAnimationFrame(() => drawMagicArch(document.getElementById('exam-prompt-container')));
     }
   } else {
     requestAnimationFrame(() => drawMagicArch(document.getElementById('stage-word-container')));
@@ -286,6 +298,10 @@ function restoreActiveContext() {
   if (practiceView.state.questions.length > 0) {
     practiceView.renderCurrent();
   }
+  if (examView) {
+    examView.state.screen = 'lobby';
+    if (appState.mainMode === 'exam') examView.render();
+  }
 }
 
 function showGeneratedCode(title, text) {
@@ -310,11 +326,13 @@ async function copyTextToClipboard(text, okMsg) {
 function bindGlobalUi() {
   document.getElementById('tab-teaching').addEventListener('click', () => switchMainMode('teaching'));
   document.getElementById('tab-practice').addEventListener('click', () => switchMainMode('practice'));
+  document.getElementById('tab-exam').addEventListener('click', () => switchMainMode('exam'));
 
   document.getElementById('btn-sys-kk').addEventListener('click', () => {
     applyPrefsToUi({ phoneticSystem: 'kk' }, true);
     teachingView.renderAll();
     if (practiceView.state.questions.length > 0) practiceView.renderCurrent();
+    if (examView && appState.mainMode === 'exam') examView.render();
     renderAudioModal();
   });
 
@@ -322,6 +340,7 @@ function bindGlobalUi() {
     applyPrefsToUi({ phoneticSystem: 'ipa' }, true);
     teachingView.renderAll();
     if (practiceView.state.questions.length > 0) practiceView.renderCurrent();
+    if (examView && appState.mainMode === 'exam') examView.render();
     renderAudioModal();
   });
 
@@ -578,6 +597,17 @@ async function bootstrap() {
       getWordPhonetic,
       showToast,
       onStatsUpdated: () => updateRolePill()
+    });
+
+    examView = new ExamView({
+      phonemes: appState.phonemes,
+      phonemeMap: appState.phonemeMap,
+      words: appState.words,
+      audioEngine,
+      storage,
+      getSymbol,
+      getWordPhonetic,
+      showToast
     });
 
     bindGlobalUi();

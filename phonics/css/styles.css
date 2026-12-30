@@ -85,6 +85,16 @@ html, body {
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+input, textarea, [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 .phonetic-font {
@@ -948,6 +958,7 @@ button, select, input, textarea {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 .field label {
   font-size: 0.74rem;
@@ -956,6 +967,8 @@ button, select, input, textarea {
 }
 .field select, .field input[type="text"], .field textarea {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 7px 11px;
   border-radius: 11px;
@@ -964,6 +977,7 @@ button, select, input, textarea {
   color: var(--text);
   font-size: 0.86rem;
   font-weight: 700;
+  text-overflow: ellipsis;
 }
 .field select:focus, .field input:focus, .field textarea:focus {
   outline: none;
@@ -1410,6 +1424,320 @@ button, select, input, textarea {
 .toast-item.warn { background: #92400e; }
 .toast-item.ok { background: #065f46; }
 
+/* ==================== 測驗區（6 關 300 字大廳與 5 階勳章） ==================== */
+.exam-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.exam-hero-left { flex: 1; min-width: 260px; }
+.exam-hero-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.exam-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.exam-stage-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+.exam-stage-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.exam-stage-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.exam-stage-title { font-size: 0.96rem; font-weight: 900; color: var(--text); }
+.exam-stage-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+.exam-tier-icon { font-size: 1.7rem; line-height: 1; flex-shrink: 0; }
+
+.exam-stage-mid { display: flex; flex-direction: column; gap: 7px; }
+.exam-score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.exam-score-num { font-size: 1.35rem; font-weight: 900; }
+.exam-score-num small { font-size: 0.76rem; font-weight: 700; opacity: 0.7; }
+.exam-tier-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+.exam-sub-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.exam-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+.exam-stage-actions .btn-primary { flex: 1; }
+
+.exam-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* 5 階鼓勵色系（大廳與證書共用） */
+.tier-gold { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+.tier-silver { background: #eff6ff; border-color: #3b82f6; color: #1e40af; }
+.tier-bronze { background: #f8fafc; border-color: #94a3b8; color: #334155; }
+.tier-grow { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+.tier-sprout { background: #f7fee7; border-color: #84cc16; color: #3f6212; }
+.tier-progress { background: #f0f9ff; border-color: #38bdf8; color: #0369a1; }
+.tier-idle { background: #ffffff; border-color: var(--border); color: var(--text-secondary); }
+
+/* ==================== 三區學習證書彈窗與列印樣式 ==================== */
+.modal-cert-card { max-width: 860px; }
+
+.cert-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cert-paper {
+  background: radial-gradient(circle at top right, #fffbeb 0%, #fffdf7 48%, #f8fafc 100%);
+  color: #1e293b;
+  border-radius: 18px;
+}
+.cert-border-outer {
+  border: 4px solid #059669;
+  padding: 6px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #d1fae5, #fffdf7, #a7f3d0);
+}
+.cert-border-inner {
+  border: 2px dashed #10b981;
+  border-radius: 12px;
+  padding: 22px 24px;
+  background: rgba(255, 253, 247, 0.95);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cert-theme-gold .cert-border-outer {
+  border-color: #b45309;
+  background: linear-gradient(135deg, #fde68a, #fffbeb, #fcd34d);
+}
+.cert-theme-gold .cert-border-inner { border-color: #d97706; }
+.cert-theme-silver .cert-border-outer {
+  border-color: #1d4ed8;
+  background: linear-gradient(135deg, #dbeafe, #f8fafc, #bfdbfe);
+}
+.cert-theme-silver .cert-border-inner { border-color: #3b82f6; }
+
+.cert-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.cert-ribbon {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: #d1fae5;
+  color: #065f46;
+}
+.cert-theme-gold .cert-ribbon { background: #fef3c7; color: #92400e; }
+.cert-theme-silver .cert-ribbon { background: #dbeafe; color: #1e40af; }
+
+.cert-title { margin: 6px 0 2px; font-size: 1.65rem; font-weight: 900; color: #0f172a; }
+.cert-sub { margin: 0; font-size: 0.82rem; font-weight: 600; color: #475569; }
+
+.cert-seal {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  border: 3px double #047857;
+  background: #ecfdf5;
+  color: #047857;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-8deg);
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.cert-theme-gold .cert-seal { border-color: #b45309; background: #fffbeb; color: #b45309; }
+.cert-theme-silver .cert-seal { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; }
+.cert-seal-icon { font-size: 1.5rem; line-height: 1; }
+.cert-seal-label { font-size: 0.72rem; margin-top: 3px; }
+
+.cert-recipient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.cert-label { font-size: 0.74rem; font-weight: 800; color: #64748b; }
+.cert-name { font-size: 1.25rem; font-weight: 900; color: #0f172a; }
+.cert-date { font-size: 0.78rem; font-weight: 700; color: #64748b; }
+
+.cert-zones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.cert-zone-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cert-zone-card.zone-teach { border-color: #fecdd3; }
+.cert-zone-card.zone-prac { border-color: #bae6fd; }
+.cert-zone-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.cert-zone-head h4 { margin: 0; font-size: 0.88rem; font-weight: 900; }
+.cert-bar-row { display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; color: #475569; }
+.cert-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; font-weight: 600; color: #475569; }
+.cert-chips span { padding: 3px 8px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; }
+
+.cert-exam-section {
+  background: #fff;
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cert-exam-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.cert-exam-head h4 { margin: 0; font-size: 0.9rem; font-weight: 900; color: #78350f; }
+.cert-exam-rule { font-size: 0.74rem; color: #64748b; font-weight: 600; }
+.cert-exam-total { font-size: 1.05rem; font-weight: 900; color: #b45309; }
+
+.cert-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cert-stage-box {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cert-stage-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: 800; }
+.cert-stage-icon { font-size: 1.05rem; line-height: 1; }
+.cert-stage-score-line { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.cert-stage-score strong { font-size: 1.05rem; font-weight: 900; }
+.cert-stage-score span { font-size: 0.72rem; opacity: 0.75; }
+.cert-stage-pill { font-size: 0.68rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.85); }
+.cert-stage-detail { font-size: 0.72rem; font-weight: 600; opacity: 0.85; }
+
+.cert-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.cert-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+}
+.cert-note-wrap { flex: 1; min-width: 200px; }
+.cert-note-box {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.cert-signs { display: flex; gap: 18px; font-size: 0.74rem; font-weight: 700; color: #64748b; }
+.cert-sign-col { text-align: center; }
+.cert-sign-line { min-width: 112px; border-bottom: 2px solid #cbd5e1; padding-bottom: 3px; margin-bottom: 3px; color: #1e293b; font-weight: 800; }
+
+/* 列印模式：只印出乾淨證書本體 */
+@media print {
+  .topbar, .main-container, .toast-container, .no-print, #modal-audio, #modal-sync {
+    display: none !important;
+  }
+  body { background: #fff !important; }
+  #modal-cert {
+    position: static !important;
+    background: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .modal-cert-card {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .modal-cert-card .modal-body { padding: 0 !important; overflow: visible !important; }
+}
+
 /* ==================== 響應式斷點（iPad / 行動裝置） ==================== */
 @media (max-width: 960px) {
   .col-type { grid-column: span 6; }
@@ -1420,6 +1748,11 @@ button, select, input, textarea {
 
   .focus-right { align-items: flex-start; }
   .pill-group { justify-content: flex-start; }
+
+  .exam-stages-grid { grid-template-columns: repeat(2, 1fr); }
+  .exam-hero-right { align-items: flex-start; }
+  .cert-controls { grid-template-columns: 1fr; }
+  .cert-stages-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -1432,4 +1765,5 @@ button, select, input, textarea {
   .drop-slot { width: 68px; height: 50px; }
   .drop-slot .sym { font-size: 1.15rem; }
   .col-type, .col-scope, .col-count, .col-assist, .col-start { grid-column: span 12; }
+  .exam-stages-grid, .cert-zones-grid, .cert-stages-grid { grid-template-columns: 1fr; }
 }

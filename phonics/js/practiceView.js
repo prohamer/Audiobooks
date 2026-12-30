@@ -4,7 +4,9 @@
  * Pointer Events 滑鼠與觸控拖曳＋點擊配對雙操作、智慧誘答池與錯題重練。
  */
 
-import { drawMagicArch } from './teachingView.js';
+import { drawMagicArch } from './teachingView.js?v=2';
+
+const VOWEL_CATEGORIES = new Set(['short_vowel', 'long_vowel', 'r_controlled']);
 
 const CONFUSABLE_SCOPES = {
   conf_ae_eh: ['ae', 'eh'],
@@ -145,9 +147,80 @@ export class PracticeView {
     return this.phonemes.filter(p => p.category === scope).map(p => p.id);
   }
 
-  /** 智慧誘答選項池（4～6 張；完整拆解長字時至少容納全部正確音素） */
-  _buildOptionPool(correctIds, scope) {
+  /** 智慧誘答選項池（局部/字母群維持 4～6 張；完整拆解 full 採 2～3 母音＋3～4 子音 ≈ 6～7 張） */
+  _buildOptionPool(correctIds, scope, qType = 'partial') {
     const uniqueCorrect = [...new Set(correctIds)];
+
+    if (qType === 'full') {
+      const isVowel = (pid) => VOWEL_CATEGORIES.has(this.phonemeMap.get(pid)?.category);
+      const correctVowels = uniqueCorrect.filter(isVowel);
+      const correctCons = uniqueCorrect.filter(pid => !isVowel(pid));
+
+      // 熱身階梯配比：2～3 母音 ＋ 3～4 子音（合計約 6～7 張，長字自動留足誘答）
+      let vowelTarget;
+      let consTarget;
+      if (correctVowels.length >= 2) {
+        vowelTarget = Math.max(3, correctVowels.length + 1);
+        consTarget = Math.max(4, correctCons.length + 1);
+      } else if (correctCons.length >= 3) {
+        vowelTarget = 2;
+        consTarget = Math.max(4, correctCons.length + 1);
+      } else {
+        vowelTarget = 3;
+        consTarget = 3;
+      }
+
+      const scopeExtras = CONFUSABLE_SCOPES[scope] || [];
+      const fillFamily = (seeds, targetCount, wantVowel) => {
+        const pool = new Set(seeds);
+        const matchFamily = (pid) => this.phonemeMap.has(pid) && (isVowel(pid) === wantVowel);
+
+        for (const cid of scopeExtras) {
+          if (pool.size >= targetCount) break;
+          if (matchFamily(cid)) pool.add(cid);
+        }
+
+        const confQueues = shuffle(seeds).map(pid =>
+          shuffle((this.phonemeMap.get(pid)?.confusableIds || []).filter(matchFamily))
+        );
+        let progressed = true;
+        while (pool.size < targetCount && progressed) {
+          progressed = false;
+          for (const q of confQueues) {
+            while (q.length > 0 && pool.has(q[0])) q.shift();
+            if (q.length > 0 && pool.size < targetCount) {
+              pool.add(q.shift());
+              progressed = true;
+            }
+          }
+        }
+
+        if (pool.size < targetCount && seeds.length > 0) {
+          const seedCats = new Set(seeds.map(id => this.phonemeMap.get(id)?.category));
+          const sameCat = shuffle(
+            this.phonemes.filter(p => seedCats.has(p.category) && matchFamily(p.id)).map(p => p.id)
+          );
+          for (const id of sameCat) {
+            if (pool.size >= targetCount) break;
+            pool.add(id);
+          }
+        }
+
+        if (pool.size < targetCount) {
+          const allFamily = shuffle(this.phonemes.filter(p => matchFamily(p.id)).map(p => p.id));
+          for (const id of allFamily) {
+            if (pool.size >= targetCount) break;
+            pool.add(id);
+          }
+        }
+        return [...pool];
+      };
+
+      const vowels = fillFamily(correctVowels, vowelTarget, true);
+      const cons = fillFamily(correctCons, consTarget, false);
+      return shuffle([...vowels, ...cons]);
+    }
+
     const pool = new Set(uniqueCorrect);
     const targetSize = Math.max(uniqueCorrect.length, Math.min(6, Math.max(4, uniqueCorrect.length + 3)));
 
@@ -247,7 +320,7 @@ export class PracticeView {
           qType: 'grapheme',
           targetPhoneme: pid,
           grapheme,
-          options: this._buildOptionPool([pid], this.state.scope),
+          options: this._buildOptionPool([pid], this.state.scope, 'grapheme'),
           slots: [{ segIdx: 0, expected: pid, filled: null, locked: false, prefilled: false, status: 'idle' }],
           solved: false,
           hadError: false
@@ -302,7 +375,7 @@ export class PracticeView {
           return {
             qType: type,
             wordObj: w,
-            options: this._buildOptionPool(correctIds, this.state.scope),
+            options: this._buildOptionPool(correctIds, this.state.scope, type),
             slots,
             solved: false,
             hadError: false
@@ -667,7 +740,8 @@ export class PracticeView {
       this.storage.recordPracticeResult({
         phonemeIds: testedPids,
         wordId: q.wordObj ? q.wordObj.id : null,
-        hadError: q.hadError
+        hadError: q.hadError,
+        solvedNow: true
       });
       this.refreshScopeOptions();
       if (typeof this.onStatsUpdated === 'function') this.onStatsUpdated();
@@ -723,6 +797,7 @@ export class PracticeView {
       this.renderCurrent();
     } else {
       this.state.roundFinished = true;
+      this.storage.recordPracticeRoundComplete();
       this.renderSummary();
     }
   }

@@ -1,5 +1,5 @@
 /**
- * StorageManager — localStorage 持久化、多班級進度管理與師生換機碼（免後端）
+ * StorageManager — localStorage 持久化、多班級進度管理、三區學習歷程、6 關 300 字測驗與師生換機碼（免後端）
  *
  * 換機碼格式：{TYPE}1-{FLAG}{BASE64URL}-{CHECKSUM4}
  *   TYPE: TCH (老師全部班級) | CLS (單一班級交接/學生範圍派發) | STU (學生個人紀錄)
@@ -8,7 +8,9 @@
  */
 
 const STORAGE_KEY = 'phonics_classroom_v1';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+const EXAM_STAGE_COUNT = 6;
+const EXAM_STAGE_SIZE = 50;
 
 function nowTs() {
   return Date.now();
@@ -30,16 +32,89 @@ function defaultBookmark() {
   };
 }
 
+function defaultTeachingUsage(phonemeCount) {
+  return {
+    explored: '0'.repeat(phonemeCount), // 44 chars of '0'|'1'
+    heardWords: [],                     // unique word IDs heard in teaching view
+    blendCount: 0
+  };
+}
+
+function defaultPracticeUsage() {
+  return {
+    roundsCompleted: 0,
+    questionsSolved: 0,
+    firstTryCorrect: 0
+  };
+}
+
+function defaultExamStages() {
+  return Array.from({ length: EXAM_STAGE_COUNT }, () => ({
+    answers: '.'.repeat(EXAM_STAGE_SIZE), // '.'=未答, '2'=一次全對(2分), '1'=訂正過關(1分)
+    completedAt: null
+  }));
+}
+
+function defaultCertProfile() {
+  return {
+    studentName: '',
+    classLabel: '',
+    teacherNote: ''
+  };
+}
+
+function normalizeBitString(str, len, allowedRe, fillChar) {
+  if (typeof str !== 'string') return fillChar.repeat(len);
+  const cleaned = str.replace(allowedRe, '');
+  if (cleaned.length >= len) return cleaned.slice(0, len);
+  return cleaned.padEnd(len, fillChar);
+}
+
+function normalizeTeachingUsage(raw, phonemeCount) {
+  const def = defaultTeachingUsage(phonemeCount);
+  if (!raw || typeof raw !== 'object') return def;
+  return {
+    explored: normalizeBitString(raw.explored, phonemeCount, /[^01]/g, '0'),
+    heardWords: Array.isArray(raw.heardWords) ? [...new Set(raw.heardWords.filter(Boolean))] : [],
+    blendCount: Math.max(0, Number(raw.blendCount) || 0)
+  };
+}
+
+function normalizePracticeUsage(raw) {
+  const def = defaultPracticeUsage();
+  if (!raw || typeof raw !== 'object') return def;
+  return {
+    roundsCompleted: Math.max(0, Number(raw.roundsCompleted) || 0),
+    questionsSolved: Math.max(0, Number(raw.questionsSolved) || 0),
+    firstTryCorrect: Math.max(0, Number(raw.firstTryCorrect) || 0)
+  };
+}
+
+function normalizeExamStages(raw) {
+  const def = defaultExamStages();
+  if (!Array.isArray(raw)) return def;
+  return def.map((fallback, idx) => {
+    const item = raw[idx];
+    if (!item || typeof item !== 'object') return fallback;
+    return {
+      answers: normalizeBitString(item.answers, EXAM_STAGE_SIZE, /[^.12]/g, '.'),
+      completedAt: item.completedAt || null
+    };
+  });
+}
+
 function createClassRecord(name, phonemeCount, overrides = {}) {
   return {
     id: overrides.id || makeId('cls'),
     name: name || '示範班級',
-    progress: overrides.progress && overrides.progress.length === phonemeCount
-      ? overrides.progress
-      : '0'.repeat(phonemeCount),
+    progress: normalizeBitString(overrides.progress, phonemeCount, /[^012]/g, '0'),
     note: overrides.note || '',
     bookmark: { ...defaultBookmark(), ...(overrides.bookmark || {}) },
     weakPhonemes: { ...(overrides.weakPhonemes || {}) },
+    teachingUsage: normalizeTeachingUsage(overrides.teachingUsage, phonemeCount),
+    practiceUsage: normalizePracticeUsage(overrides.practiceUsage),
+    examStages: normalizeExamStages(overrides.examStages),
+    certProfile: { ...defaultCertProfile(), ...(overrides.certProfile || {}) },
     updatedAt: overrides.updatedAt || nowTs(),
     lastExportedAt: overrides.lastExportedAt || null
   };
@@ -107,7 +182,8 @@ export class StorageManager {
   }
 
   _defaultState() {
-    const first = createClassRecord('示範班級', this.phonemeIds.length, { id: 'cls_default' });
+    const n = this.phonemeIds.length;
+    const first = createClassRecord('示範班級', n, { id: 'cls_default' });
     return {
       schemaVersion: SCHEMA_VERSION,
       role: 'teacher',
@@ -121,6 +197,10 @@ export class StorageManager {
         wrongWordIds: [],
         wrongPhonemeIds: [],
         syncedClass: null,
+        teachingUsage: defaultTeachingUsage(n),
+        practiceUsage: defaultPracticeUsage(),
+        examStages: defaultExamStages(),
+        certProfile: defaultCertProfile(),
         updatedAt: nowTs(),
         lastExportedAt: null
       }
@@ -128,11 +208,7 @@ export class StorageManager {
   }
 
   _normalizeProgress(str) {
-    const n = this.phonemeIds.length;
-    if (typeof str !== 'string') return '0'.repeat(n);
-    const cleaned = str.replace(/[^012]/g, '');
-    if (cleaned.length >= n) return cleaned.slice(0, n);
-    return cleaned.padEnd(n, '0');
+    return normalizeBitString(str, this.phonemeIds.length, /[^012]/g, '0');
   }
 
   _load() {
@@ -142,19 +218,25 @@ export class StorageManager {
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return this._defaultState();
 
+      const n = this.phonemeIds.length;
       const def = this._defaultState();
       const classes = Array.isArray(parsed.classes) && parsed.classes.length > 0
-        ? parsed.classes.map(c => createClassRecord(c.name, this.phonemeIds.length, {
-            ...c,
-            progress: this._normalizeProgress(c.progress)
-          }))
+        ? parsed.classes.map(c => createClassRecord(c.name, n, c))
         : def.classes;
 
       const activeClassId = classes.some(c => c.id === parsed.activeClassId)
         ? parsed.activeClassId
         : classes[0].id;
 
-      const stu = { ...def.student, ...(parsed.student || {}) };
+      const stuRaw = parsed.student || {};
+      const stu = {
+        ...def.student,
+        ...stuRaw,
+        teachingUsage: normalizeTeachingUsage(stuRaw.teachingUsage, n),
+        practiceUsage: normalizePracticeUsage(stuRaw.practiceUsage),
+        examStages: normalizeExamStages(stuRaw.examStages),
+        certProfile: { ...defaultCertProfile(), ...(stuRaw.certProfile || {}) }
+      };
       if (stu.syncedClass && stu.syncedClass.progress) {
         stu.syncedClass.progress = this._normalizeProgress(stu.syncedClass.progress);
       }
@@ -177,6 +259,11 @@ export class StorageManager {
     } catch {
       // Ignore quota / private browsing storage restrictions
     }
+  }
+
+  /** 取得目前作用中紀錄載體（老師為目前班級、學生為個人檔） */
+  _activeProfile() {
+    return this.data.role === 'teacher' ? this.getActiveClass() : this.data.student;
   }
 
   // ==================== 角色與全域偏好 ====================
@@ -265,7 +352,14 @@ export class StorageManager {
       progress: src.progress,
       note: src.note,
       bookmark: { ...src.bookmark },
-      weakPhonemes: { ...src.weakPhonemes }
+      weakPhonemes: { ...src.weakPhonemes },
+      teachingUsage: {
+        explored: src.teachingUsage.explored,
+        heardWords: [...src.teachingUsage.heardWords],
+        blendCount: src.teachingUsage.blendCount
+      },
+      practiceUsage: { ...src.practiceUsage },
+      examStages: src.examStages.map(st => ({ ...st }))
     });
     this.data.classes.push(copy);
     this.data.activeClassId = copy.id;
@@ -338,7 +432,6 @@ export class StorageManager {
     return { done, inProgress, total: this.phonemeIds.length };
   }
 
-  /** 取得已教音素清單（狀態為進行中 1 或已教完 2） */
   getTaughtPhonemeIds() {
     const target = this.data.role === 'teacher' ? this.getActiveClass() : this.data.student.syncedClass;
     if (!target || !target.progress) return [];
@@ -352,25 +445,81 @@ export class StorageManager {
 
   getActiveScopeLabel() {
     if (this.data.role === 'teacher') {
-      const cls = this.getActiveClass();
-      return cls.name;
+      return this.getActiveClass().name;
     }
     return this.data.student.syncedClass ? this.data.student.syncedClass.name : null;
   }
 
-  // ==================== 練習紀錄與錯題本 ====================
+  // ==================== 三區使用紀錄（教學區 / 練習區 / 測驗區） ====================
 
-  recordPracticeResult({ phonemeIds = [], wordId = null, hadError = false }) {
+  recordTeachingActivity({ phonemeId = null, wordId = null, blended = false } = {}) {
+    const prof = this._activeProfile();
+    const tu = prof.teachingUsage;
+    let changed = false;
+
+    if (phonemeId && this.phonemeIndex.has(phonemeId)) {
+      const idx = this.phonemeIndex.get(phonemeId);
+      if (tu.explored[idx] !== '1') {
+        tu.explored = tu.explored.slice(0, idx) + '1' + tu.explored.slice(idx + 1);
+        changed = true;
+      }
+    }
+    if (wordId && !tu.heardWords.includes(wordId)) {
+      tu.heardWords.push(wordId);
+      changed = true;
+    }
+    if (blended) {
+      tu.blendCount += 1;
+      changed = true;
+    }
+    if (changed) {
+      prof.updatedAt = nowTs();
+      this.save();
+    }
+  }
+
+  getTeachingUsageSummary() {
+    const prof = this._activeProfile();
+    const tu = prof.teachingUsage;
+    let exploredCount = 0;
+    for (let i = 0; i < tu.explored.length; i++) {
+      if (tu.explored[i] === '1') exploredCount++;
+    }
+    // 老師模式下，若有手動標記已教/進行中音素，也取兩者聯集避免證書顯示落差
+    if (this.data.role === 'teacher') {
+      const prog = prof.progress || '';
+      let unionCount = 0;
+      for (let i = 0; i < this.phonemeIds.length; i++) {
+        if (tu.explored[i] === '1' || prog[i] === '1' || prog[i] === '2') unionCount++;
+      }
+      exploredCount = unionCount;
+    }
+    return {
+      exploredPhonemes: exploredCount,
+      totalPhonemes: this.phonemeIds.length,
+      heardWordsCount: tu.heardWords.length,
+      blendCount: tu.blendCount
+    };
+  }
+
+  recordPracticeResult({ phonemeIds = [], wordId = null, hadError = false, solvedNow = false }) {
     const uniquePids = [...new Set(phonemeIds.filter(id => this.phonemeIndex.has(id)))];
+    const prof = this._activeProfile();
+
+    if (solvedNow) {
+      prof.practiceUsage.questionsSolved += 1;
+      if (!hadError) prof.practiceUsage.firstTryCorrect += 1;
+    }
+
     if (this.data.role === 'teacher') {
       const cls = this.getActiveClass();
       if (hadError) {
         for (const pid of uniquePids) {
           cls.weakPhonemes[pid] = (cls.weakPhonemes[pid] || 0) + 1;
         }
-        cls.updatedAt = nowTs();
-        this.save();
       }
+      cls.updatedAt = nowTs();
+      this.save();
       return;
     }
 
@@ -387,12 +536,32 @@ export class StorageManager {
       if (hadError) {
         if (!stu.wrongWordIds.includes(wordId)) stu.wrongWordIds.push(wordId);
       } else {
-        // 答對一次後自動移出個人錯題本
         stu.wrongWordIds = stu.wrongWordIds.filter(id => id !== wordId);
       }
     }
     stu.updatedAt = nowTs();
     this.save();
+  }
+
+  recordPracticeRoundComplete() {
+    const prof = this._activeProfile();
+    prof.practiceUsage.roundsCompleted += 1;
+    prof.updatedAt = nowTs();
+    this.save();
+  }
+
+  getPracticeUsageSummary() {
+    const prof = this._activeProfile();
+    const pu = prof.practiceUsage;
+    const accuracy = pu.questionsSolved > 0
+      ? Math.round((pu.firstTryCorrect / pu.questionsSolved) * 100)
+      : 0;
+    return {
+      roundsCompleted: pu.roundsCompleted,
+      questionsSolved: pu.questionsSolved,
+      firstTryCorrect: pu.firstTryCorrect,
+      accuracy
+    };
   }
 
   getStudentMasterySummary() {
@@ -424,7 +593,149 @@ export class StorageManager {
     this.save();
   }
 
+  // ==================== 6 關 300 字進階測驗紀錄 ====================
+
+  getExamStageRecord(stageIdx) {
+    const prof = this._activeProfile();
+    const st = prof.examStages[stageIdx] || { answers: '.'.repeat(EXAM_STAGE_SIZE), completedAt: null };
+    return this._summarizeExamStage(st, stageIdx);
+  }
+
+  getAllExamStageRecords() {
+    const prof = this._activeProfile();
+    return prof.examStages.map((st, idx) => this._summarizeExamStage(st, idx));
+  }
+
+  _summarizeExamStage(st, stageIdx) {
+    const ans = st.answers || '.'.repeat(EXAM_STAGE_SIZE);
+    let done = 0;
+    let score = 0;
+    let firstTry = 0;
+    let corrected = 0;
+    let nextIdx = -1;
+
+    for (let i = 0; i < EXAM_STAGE_SIZE; i++) {
+      const ch = ans[i] || '.';
+      if (ch === '2') {
+        done++;
+        firstTry++;
+        score += 2;
+      } else if (ch === '1') {
+        done++;
+        corrected++;
+        score += 1;
+      } else if (nextIdx === -1) {
+        nextIdx = i;
+      }
+    }
+    return {
+      stageIndex: stageIdx,
+      answers: ans,
+      done,
+      total: EXAM_STAGE_SIZE,
+      score,
+      maxScore: EXAM_STAGE_SIZE * 2,
+      firstTry,
+      corrected,
+      completed: done >= EXAM_STAGE_SIZE,
+      nextIndex: nextIdx === -1 ? 0 : nextIdx,
+      completedAt: st.completedAt || null
+    };
+  }
+
+  recordExamAnswer(stageIdx, questionIdx, points) {
+    if (stageIdx < 0 || stageIdx >= EXAM_STAGE_COUNT) return;
+    if (questionIdx < 0 || questionIdx >= EXAM_STAGE_SIZE) return;
+    const prof = this._activeProfile();
+    const st = prof.examStages[stageIdx];
+    const ch = points >= 2 ? '2' : '1';
+    st.answers = st.answers.slice(0, questionIdx) + ch + st.answers.slice(questionIdx + 1);
+
+    const summary = this._summarizeExamStage(st, stageIdx);
+    if (summary.completed && !st.completedAt) {
+      st.completedAt = nowTs();
+    }
+    prof.updatedAt = nowTs();
+    this.save();
+    return summary;
+  }
+
+  /** 手動清除單一關卡紀錄重來（不影響其他 5 關與教學／練習區紀錄） */
+  resetExamStage(stageIdx) {
+    if (stageIdx < 0 || stageIdx >= EXAM_STAGE_COUNT) return;
+    const prof = this._activeProfile();
+    prof.examStages[stageIdx] = {
+      answers: '.'.repeat(EXAM_STAGE_SIZE),
+      completedAt: null
+    };
+    prof.updatedAt = nowTs();
+    this.save();
+  }
+
+  getCertProfile() {
+    const prof = this._activeProfile();
+    const cp = prof.certProfile || defaultCertProfile();
+    return {
+      studentName: cp.studentName || (this.data.role === 'student' ? (this.data.student.name || '自學學生') : ''),
+      classLabel: cp.classLabel || (this.data.role === 'teacher' ? this.getActiveClass().name : (this.data.student.syncedClass?.name || '個人自學')),
+      teacherNote: cp.teacherNote || ''
+    };
+  }
+
+  updateCertProfile(partial) {
+    const prof = this._activeProfile();
+    prof.certProfile = { ...(prof.certProfile || defaultCertProfile()), ...partial };
+    prof.updatedAt = nowTs();
+    this.save();
+  }
+
   // ==================== 換機碼編碼 / 解碼 / 匯入 ====================
+
+  _compactTeachingUsage(tu) {
+    return {
+      e: tu.explored,
+      w: tu.heardWords.length,
+      b: tu.blendCount
+    };
+  }
+
+  _expandTeachingUsage(c) {
+    if (!c) return defaultTeachingUsage(this.phonemeIds.length);
+    return {
+      explored: normalizeBitString(c.e, this.phonemeIds.length, /[^01]/g, '0'),
+      heardWords: Array.from({ length: Math.max(0, Number(c.w) || 0) }, (_, i) => `w${i}`),
+      blendCount: Math.max(0, Number(c.b) || 0)
+    };
+  }
+
+  _compactPracticeUsage(pu) {
+    return [pu.roundsCompleted, pu.questionsSolved, pu.firstTryCorrect];
+  }
+
+  _expandPracticeUsage(arr) {
+    if (!Array.isArray(arr)) return defaultPracticeUsage();
+    return {
+      roundsCompleted: Math.max(0, Number(arr[0]) || 0),
+      questionsSolved: Math.max(0, Number(arr[1]) || 0),
+      firstTryCorrect: Math.max(0, Number(arr[2]) || 0)
+    };
+  }
+
+  _compactExamStages(stages) {
+    return stages.map(st => [st.answers, st.completedAt || 0]);
+  }
+
+  _expandExamStages(arr) {
+    if (!Array.isArray(arr)) return defaultExamStages();
+    return Array.from({ length: EXAM_STAGE_COUNT }, (_, idx) => {
+      const item = arr[idx];
+      if (!Array.isArray(item)) return { answers: '.'.repeat(EXAM_STAGE_SIZE), completedAt: null };
+      return {
+        answers: normalizeBitString(item[0], EXAM_STAGE_SIZE, /[^.12]/g, '.'),
+        completedAt: item[1] ? Number(item[1]) : null
+      };
+    });
+  }
 
   _compactClass(cls) {
     return {
@@ -442,6 +753,9 @@ export class StorageManager {
         cls.bookmark.speechRate
       ],
       w: cls.weakPhonemes || {},
+      tu: this._compactTeachingUsage(cls.teachingUsage),
+      pu: this._compactPracticeUsage(cls.practiceUsage),
+      ex: this._compactExamStages(cls.examStages),
       u: cls.updatedAt || nowTs()
     };
   }
@@ -462,6 +776,9 @@ export class StorageManager {
         speechRate: Number(b[6]) || 1.0
       },
       weakPhonemes: c.w || {},
+      teachingUsage: this._expandTeachingUsage(c.tu),
+      practiceUsage: this._expandPracticeUsage(c.pu),
+      examStages: this._expandExamStages(c.ex),
       updatedAt: c.u || nowTs()
     });
   }
@@ -502,6 +819,10 @@ export class StorageManager {
           st: stu.stats,
           ww: stu.wrongWordIds,
           wp: stu.wrongPhonemeIds,
+          tu: this._compactTeachingUsage(stu.teachingUsage),
+          pu: this._compactPracticeUsage(stu.practiceUsage),
+          ex: this._compactExamStages(stu.examStages),
+          cp: stu.certProfile,
           sc: stu.syncedClass ? {
             n: stu.syncedClass.name,
             p: stu.syncedClass.progress,
@@ -560,10 +881,25 @@ export class StorageManager {
     } else {
       const ww = (payload.s?.ww || []).length;
       const practiced = Object.keys(payload.s?.st || {}).length;
-      summary = `學生個人換機碼｜已練習 ${practiced} 個音素、錯題本 ${ww} 字｜更新於 ${dateStr}`;
+      const exStages = this._expandExamStages(payload.s?.ex);
+      const exDone = exStages.filter((st, idx) => this._summarizeExamStage(st, idx).completed).length;
+      summary = `學生個人換機碼｜已練 ${practiced} 音素、錯題 ${ww} 字、測驗完賽 ${exDone}/6 關｜更新於 ${dateStr}`;
     }
 
     return { kind, payload, summary };
+  }
+
+  _mergeExamStages(localStages, incomingStages) {
+    return localStages.map((loc, idx) => {
+      const inc = incomingStages[idx];
+      if (!inc) return loc;
+      const locSum = this._summarizeExamStage(loc, idx);
+      const incSum = this._summarizeExamStage(inc, idx);
+      if (incSum.done > locSum.done || (incSum.done === locSum.done && incSum.score > locSum.score)) {
+        return inc;
+      }
+      return loc;
+    });
   }
 
   applyTransferImport(decoded, mode = 'merge') {
@@ -628,6 +964,10 @@ export class StorageManager {
     if (kind === 'STU') {
       const s = payload.s || {};
       const stu = this.data.student;
+      const incTu = this._expandTeachingUsage(s.tu);
+      const incPu = this._expandPracticeUsage(s.pu);
+      const incEx = this._expandExamStages(s.ex);
+
       if (mode === 'overwrite') {
         stu.name = s.n || stu.name;
         stu.phoneticSystem = s.ps || 'kk';
@@ -635,6 +975,10 @@ export class StorageManager {
         stu.stats = s.st || {};
         stu.wrongWordIds = Array.isArray(s.ww) ? s.ww : [];
         stu.wrongPhonemeIds = Array.isArray(s.wp) ? s.wp : [];
+        stu.teachingUsage = incTu;
+        stu.practiceUsage = incPu;
+        stu.examStages = incEx;
+        if (s.cp) stu.certProfile = { ...defaultCertProfile(), ...s.cp };
         stu.syncedClass = s.sc ? {
           name: s.sc.n,
           progress: this._normalizeProgress(s.sc.p),
@@ -649,6 +993,20 @@ export class StorageManager {
         }
         stu.wrongWordIds = [...new Set([...(stu.wrongWordIds || []), ...(s.ww || [])])];
         stu.wrongPhonemeIds = [...new Set([...(stu.wrongPhonemeIds || []), ...(s.wp || [])])];
+        // 合併教學區探索位元
+        let mergedExp = '';
+        for (let i = 0; i < this.phonemeIds.length; i++) {
+          mergedExp += (stu.teachingUsage.explored[i] === '1' || incTu.explored[i] === '1') ? '1' : '0';
+        }
+        stu.teachingUsage.explored = mergedExp;
+        stu.teachingUsage.blendCount = Math.max(stu.teachingUsage.blendCount, incTu.blendCount);
+        if (incTu.heardWords.length > stu.teachingUsage.heardWords.length) {
+          stu.teachingUsage.heardWords = incTu.heardWords;
+        }
+        stu.practiceUsage.roundsCompleted = Math.max(stu.practiceUsage.roundsCompleted, incPu.roundsCompleted);
+        stu.practiceUsage.questionsSolved = Math.max(stu.practiceUsage.questionsSolved, incPu.questionsSolved);
+        stu.practiceUsage.firstTryCorrect = Math.max(stu.practiceUsage.firstTryCorrect, incPu.firstTryCorrect);
+        stu.examStages = this._mergeExamStages(stu.examStages, incEx);
         if (s.sc) {
           stu.syncedClass = {
             name: s.sc.n,
@@ -661,7 +1019,7 @@ export class StorageManager {
       stu.updatedAt = nowTs();
       this.data.role = 'student';
       this.save();
-      return `已${mode === 'overwrite' ? '覆蓋' : '合併'}還原學生學習紀錄與錯題本！`;
+      return `已${mode === 'overwrite' ? '覆蓋' : '合併'}還原學生三區學習歷程、6 關測驗與錯題本！`;
     }
 
     throw new Error('不支援的匯入類型');
