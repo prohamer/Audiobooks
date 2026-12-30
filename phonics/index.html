@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phonics 音標拼讀教室｜自然發音互動教學與練習</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- ==================== 頂部全域導覽列 ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-icon">Ph</div>
+          <div>
+            <h1 class="brand-title">Phonics 音標拼讀教室</h1>
+            <p class="brand-sub">44 音素自然發音 × KK／IPA 互動教學</p>
+          </div>
+        </div>
+
+        <nav class="seg-switch" aria-label="主模式切換">
+          <button id="tab-teaching" class="seg-btn active" type="button">📖 教學區</button>
+          <button id="tab-practice" class="seg-btn" type="button">🎯 互動練習區</button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <!-- 角色與班級切換膠囊 -->
+        <button id="btn-role-sync" class="btn btn-sm btn-role" type="button" title="管理多班級教學進度與師生換機碼">
+          <span id="role-pill-text">👨‍🏫 示範班級 (0/44) ▾</span>
+        </button>
+
+        <!-- KK / IPA 切換 -->
+        <div class="seg-switch compact" role="group" aria-label="音標系統切換">
+          <button id="btn-sys-kk" class="seg-btn active" type="button">KK 音標</button>
+          <button id="btn-sys-ipa" class="seg-btn" type="button">IPA 音標</button>
+        </div>
+
+        <!-- 語速切換 -->
+        <button id="btn-rate" class="btn btn-sm" type="button" title="切換語音朗讀速度">
+          <span id="rate-icon">⚡</span>
+          <span id="rate-label">正常 1.0x</span>
+        </button>
+
+        <!-- 音檔狀態指示燈 -->
+        <button id="btn-audio-status" class="btn btn-sm" type="button" title="檢視 44 音素音檔載入狀態">
+          <span id="audio-status-dot" class="status-dot"></span>
+          <span id="audio-status-label">音檔檢測中</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主內容區域 ==================== -->
+  <main class="main-container">
+    <!-- ==================== 模組 A：教學區 ==================== -->
+    <section id="view-teaching" class="view-stack">
+      <!-- 1. 分類頁籤與音素選擇列 -->
+      <div class="panel">
+        <div id="teaching-category-tabs" class="cat-tabs"></div>
+        <div id="teaching-phoneme-list" class="phoneme-row"></div>
+      </div>
+
+      <!-- 2. 焦點音素區 -->
+      <div id="teaching-focus-card" class="panel focus-card">
+        <div class="focus-main">
+          <button id="btn-focus-sound" class="focus-sound-btn" type="button">
+            <span id="focus-symbol" class="big-sym phonetic-font">/æ/</span>
+            <span class="hint">🔊 聽單音</span>
+          </button>
+          <div>
+            <div class="focus-meta">
+              <span id="focus-category-badge" class="cat-badge">短母音</span>
+              <span id="focus-voicing-badge" class="voice-tag voiced">濁音</span>
+              <button id="btn-focus-progress" class="progress-toggle-btn" type="button" title="點擊切換本班此音素教學狀態">
+                ○ 未教
+              </button>
+            </div>
+            <p id="focus-tip" class="focus-tip"></p>
+          </div>
+        </div>
+
+        <div class="focus-right">
+          <span style="font-size:0.75rem; font-weight:800; color:var(--text-muted);">常見拼法篩選</span>
+          <div id="focus-pattern-filters" class="pill-group"></div>
+        </div>
+      </div>
+
+      <!-- 3. 核心拼讀舞台 -->
+      <div class="panel-stage">
+        <div class="stage-bar">
+          <div class="stage-bar-group">
+            <div class="seg-switch compact" role="group" aria-label="顯示模式切換">
+              <button id="btn-view-card" class="seg-btn active" type="button">🃏 卡片模式</button>
+              <button id="btn-view-underline" class="seg-btn" type="button">📝 單字底線模式</button>
+            </div>
+          </div>
+
+          <div class="stage-bar-group">
+            <button id="btn-magic-e" class="btn btn-sm btn-magic hidden" type="button">
+              <span>✨</span>
+              <span id="magic-e-label">Magic e 變身</span>
+            </button>
+            <button id="btn-toggle-phonetics" class="btn btn-sm" type="button">👁️ 隱藏音標</button>
+            <button id="btn-toggle-meaning" class="btn btn-sm" type="button">👁️ 隱藏中文</button>
+          </div>
+        </div>
+
+        <div class="stage-body">
+          <button id="btn-word-prev" class="stage-nav-btn" type="button" aria-label="上一個單字">◀</button>
+
+          <div class="stage-center">
+            <div id="stage-word-container" class="word-stage mode-card"></div>
+            <p class="stage-hint">💡 點擊上方任一字母卡片可單獨聽該音素發音；鍵盤左右鍵可快速換字</p>
+          </div>
+
+          <button id="btn-word-next" class="stage-nav-btn" type="button" aria-label="下一個單字">▶</button>
+        </div>
+
+        <div class="stage-footer">
+          <div class="stage-bar-group">
+            <button id="btn-blend-play" class="btn btn-lg btn-primary" type="button">🔊 逐音拼讀 →</button>
+            <button id="btn-word-play" class="btn btn-lg" type="button">🗣️ 完整單字</button>
+          </div>
+
+          <div class="stage-readout">
+            <span id="stage-full-phonetic" class="full-phonetic phonetic-font"></span>
+            <span class="divider">|</span>
+            <span id="stage-meaning" class="meaning"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 此音素單字庫 -->
+      <div class="panel">
+        <div class="wordbank-head">
+          <h2 class="wordbank-title">
+            📚 此音素單字庫
+            <span id="wordbank-count" class="count-pill"></span>
+          </h2>
+          <button id="btn-random-word" class="btn btn-sm" type="button">🎲 隨機換字</button>
+        </div>
+        <div id="teaching-wordbank-groups" class="wordbank-groups"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 模組 B：互動練習區 ==================== -->
+    <section id="view-practice" class="view-stack hidden">
+      <!-- 1. 出題設定列 -->
+      <div class="panel">
+        <div class="prac-controls-grid">
+          <div class="field col-type">
+            <label for="prac-type">練習題型</label>
+            <select id="prac-type">
+              <option value="partial">🎯 單字局部挖空（辨音專攻）</option>
+              <option value="grapheme">🔤 字母（群）配對音標</option>
+              <option value="full">🧩 完整單字音素拆解</option>
+            </select>
+          </div>
+
+          <div class="field col-scope">
+            <label for="prac-scope">出題範圍</label>
+            <select id="prac-scope">
+              <option value="all">全部分類綜合（44 音素）</option>
+              <option value="taught">📌 本班已教音素</option>
+              <option value="wrong_bank">🔁 個人錯題本專攻</option>
+              <optgroup label="五大分類">
+                <option value="short_vowel">短母音 (5)</option>
+                <option value="long_vowel">長母音與雙母音 (10)</option>
+                <option value="consonant">單一子音 (18)</option>
+                <option value="digraph">複合子音 (6)</option>
+                <option value="r_controlled">R 控制母音 (5)</option>
+              </optgroup>
+              <optgroup label="易混淆音專區">
+                <option value="conf_ae_eh">🔥 /æ/ vs /ɛ/（短母音 a / e）</option>
+                <option value="conf_ih_ii">🔥 /ɪ/ vs /iː/（長短音 i / ee）</option>
+                <option value="conf_p_b">🔥 /p/ vs /b/（雙唇清濁音）</option>
+                <option value="conf_t_d">🔥 /t/ vs /d/（齒齦清濁音）</option>
+                <option value="conf_th_s">🔥 /θ/ vs /s/（咬舌與平舌）</option>
+                <option value="conf_r_l">🔥 /r/ vs /l/（捲舌與舌邊音）</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="field col-count">
+            <label for="prac-count">題數</label>
+            <select id="prac-count">
+              <option value="5">5 題</option>
+              <option value="10" selected>10 題</option>
+              <option value="15">15 題</option>
+            </select>
+          </div>
+
+          <div class="field col-assist">
+            <label for="prac-assist">輔助模式</label>
+            <select id="prac-assist">
+              <option value="practice">🎧 練習（發音）</option>
+              <option value="quiz">📝 測驗（靜音）</option>
+            </select>
+          </div>
+
+          <div class="field col-start">
+            <button id="btn-prac-start" class="btn btn-primary" type="button">🚀 開始新回合</button>
+          </div>
+        </div>
+
+        <div class="prac-progress-row">
+          <span id="prac-progress-text" style="font-size:0.8rem; font-weight:800; color:var(--text-secondary);">第 1 / 10 題</span>
+          <div class="progress-track">
+            <div id="prac-progress-fill" class="progress-fill" style="width:10%"></div>
+          </div>
+          <span id="prac-score-text" class="score-pill">一次答對：0</span>
+        </div>
+      </div>
+
+      <!-- 2. 作答畫布 -->
+      <div id="prac-active-area" class="panel-stage prac-canvas">
+        <div class="prac-head">
+          <div>
+            <span id="prac-q-badge" class="count-pill" style="background:var(--primary-soft); color:var(--primary);"></span>
+            <h3 id="prac-q-instruction" style="margin:6px 0 0; font-size:0.98rem;"></h3>
+          </div>
+          <div class="stage-bar-group">
+            <button id="btn-prac-play" class="btn btn-primary btn-sm" type="button">🔊 聽發音</button>
+            <button id="btn-prac-play-slow" class="btn btn-sm" type="button">🐢 慢速</button>
+          </div>
+        </div>
+
+        <div class="prac-prompt-box">
+          <div id="prac-prompt-container" class="prac-prompt-stage"></div>
+        </div>
+
+        <div id="prac-feedback-banner" class="feedback-banner hidden">
+          <div id="prac-feedback-text"></div>
+          <div id="prac-feedback-actions"></div>
+        </div>
+
+        <div>
+          <div class="option-pool-head">
+            <span>音標選項池（支援滑鼠／觸控直接拖曳，或先點音標再點空格）</span>
+            <span id="prac-assist-hint" style="color:var(--primary);">🎧 練習模式：點擊音標可聽單音</span>
+          </div>
+          <div id="prac-option-pool" class="option-pool"></div>
+        </div>
+
+        <div class="prac-actions">
+          <div class="stage-bar-group">
+            <button id="btn-prac-reset" class="btn btn-sm" type="button">🔄 重設本題</button>
+            <button id="btn-prac-return-wrong" class="btn btn-sm btn-danger-soft" type="button" disabled>↩ 一鍵退回錯卡</button>
+          </div>
+          <div class="stage-bar-group">
+            <button id="btn-prac-check" class="btn btn-lg btn-success" type="button">✅ 送出檢核</button>
+            <button id="btn-prac-next" class="btn btn-lg btn-primary hidden" type="button">下一題 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 回合結算面板 -->
+      <div id="prac-summary-area" class="panel-stage summary-box hidden">
+        <div id="summary-stars" class="summary-stars">⭐⭐⭐</div>
+        <h2 style="margin:0; font-size:1.6rem;">回合完成！</h2>
+        <p id="summary-stats" style="margin:0; font-size:1rem; font-weight:700; color:var(--text-secondary);"></p>
+
+        <div id="summary-wrong-section" class="summary-wrong-list hidden">
+          <h3 style="margin:0 0 8px; font-size:0.9rem; color:#9f1239;">📌 本次錯題回顧（點擊喇叭複習發音）</h3>
+          <div id="summary-wrong-list"></div>
+        </div>
+
+        <div class="stage-bar-group" style="margin-top:8px;">
+          <button id="btn-retry-wrong" class="btn btn-lg btn-magic hidden" type="button">🔁 只重練錯題</button>
+          <button id="btn-new-round" class="btn btn-lg btn-primary" type="button">🚀 再練一輪</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 彈窗 1：44 音素音檔狀態檢視 ==================== -->
+  <div id="modal-audio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-audio-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-audio-title">🔊 44 音素音檔完整度檢視</h3>
+        <button class="modal-close" data-close-modal="modal-audio" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner" id="audio-modal-summary">正在檢測本地音素檔...</div>
+        <p style="margin:0; font-size:0.84rem; color:var(--text-secondary);">
+          單一音素嚴格讀取 <code>./audio/phonemes/{id}.mp3</code>（缺檔時僅顯示提示，絕不以 TTS 唸字母名誤導學生）；完整單字優先讀 <code>./audio/words/{id}.mp3</code>，缺失時自動降級使用瀏覽器美式英語朗讀。
+        </p>
+        <div id="audio-status-grid" class="audio-grid"></div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:6px;">
+          <a href="./tools/recorder.html" target="_blank" class="btn btn-sm btn-primary" style="text-decoration:none;">🎙️ 開啟 44 音素錄音工作站</a>
+          <button id="btn-rescan-audio" class="btn btn-sm" type="button">🔄 重新檢測音檔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：多班級管理與師生換機碼 ==================== -->
+  <div id="modal-sync" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-sync-title">🏫 角色切換、多班級進度與換機碼</h3>
+        <button class="modal-close" data-close-modal="modal-sync" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 角色切換 -->
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div class="seg-switch" role="group" aria-label="使用角色">
+            <button id="btn-role-teacher" class="seg-btn active" type="button">👨‍🏫 老師（多班級管理）</button>
+            <button id="btn-role-student" class="seg-btn" type="button">🎓 學生（個人自學）</button>
+          </div>
+          <span id="sync-last-backup" style="font-size:0.75rem; color:var(--text-muted); font-weight:700;"></span>
+        </div>
+
+        <!-- 老師多班級面板 -->
+        <div id="sync-teacher-panel" class="section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h4>📚 班級教學進度清單</h4>
+            <div style="display:flex; gap:6px;">
+              <input id="input-new-class" type="text" placeholder="新班級名稱（如 502班）" style="min-height:34px; padding:4px 10px; border-radius:9px; border:1px solid var(--border-strong); font-size:0.82rem; width:170px;" />
+              <button id="btn-add-class" class="btn btn-sm btn-primary" type="button">＋ 新增班級</button>
+            </div>
+          </div>
+
+          <div id="sync-class-list" class="class-list"></div>
+
+          <div class="field">
+            <label for="input-class-note">目前班級課堂備忘錄（例：th 清濁音下週複習）</label>
+            <input id="input-class-note" type="text" placeholder="輸入本班教學提醒，自動儲存..." />
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btn-gen-tch-code" class="btn btn-sm btn-primary" type="button">🔑 產生老師全部班級換機碼</button>
+            <button id="btn-gen-cls-code" class="btn btn-sm" type="button">📤 產生目前班級進度碼</button>
+            <button id="btn-gen-cls-url" class="btn btn-sm" type="button">🔗 複製學生複習連結</button>
+          </div>
+        </div>
+
+        <!-- 學生個人面板 -->
+        <div id="sync-student-panel" class="section-box hidden">
+          <h4>🎓 學生個人學習與錯題紀錄</h4>
+          <div id="student-stats-summary" style="font-size:0.86rem; color:var(--text-secondary);"></div>
+          <div id="student-synced-class-info" style="font-size:0.82rem; color:var(--primary); font-weight:700;"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btn-gen-stu-code" class="btn btn-sm btn-primary" type="button">🔑 產生學生個人換機碼</button>
+            <button id="btn-clear-student-wrong" class="btn btn-sm btn-danger-soft" type="button">🧹 清空個人錯題本</button>
+          </div>
+        </div>
+
+        <!-- 匯出結果顯示區 -->
+        <div id="sync-export-box" class="section-box hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4 id="sync-export-title">已產生換機碼</h4>
+            <button id="btn-copy-code" class="btn btn-sm btn-success" type="button">📋 一鍵複製</button>
+          </div>
+          <textarea id="textarea-export-code" class="code-box" readonly></textarea>
+        </div>
+
+        <!-- 匯入換機碼區 -->
+        <div class="section-box">
+          <h4>📥 匯入換機碼（老師換機／代課交接／學生還原）</h4>
+          <textarea id="textarea-import-code" class="code-box" placeholder="貼上 TCH1-...、CLS1-... 或 STU1-... 換機碼"></textarea>
+          <div id="sync-import-preview" class="info-banner hidden"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button id="btn-parse-import" class="btn btn-sm" type="button">🔍 預覽換機碼內容</button>
+            <button id="btn-apply-merge" class="btn btn-sm btn-primary hidden" type="button">➕ 合併匯入（推薦）</button>
+            <button id="btn-apply-overwrite" class="btn btn-sm btn-danger-soft hidden" type="button">♻️ 完全覆蓋</button>
+          </div>
+        </div>
+
+        <!-- JSON 完整備份 -->
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-top:4px; border-top:1px solid var(--border);">
+          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">完整檔案備份（適用教室公用電腦）</span>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-export-json" class="btn btn-sm" type="button">⬇️ 下載 .json 備份</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              ⬆️ 匯入 .json
+              <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

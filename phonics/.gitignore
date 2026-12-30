@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Temporary audio conversion files
+audio/**/.*.tmp.mp3
+*.tmp.mp3
+
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

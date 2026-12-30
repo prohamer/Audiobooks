@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>44 音素錄音工作站｜Phonics 音標拼讀教室</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #e11d48;
+      --success: #059669;
+      --warn: #d97706;
+      --short_vowel: #e11d48;
+      --long_vowel: #d97706;
+      --consonant: #0284c7;
+      --digraph: #4f46e5;
+      --r_controlled: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .phonetic {
+      font-family: 'Lucida Sans Unicode', 'DejaVu Sans', 'Noto Sans', Arial, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .subtitle { font-size: 0.8rem; color: var(--muted); }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #10b981);
+      width: 0%;
+      transition: width 0.3s;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .pill.active {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #fff;
+    }
+    .phoneme-list {
+      max-height: 68vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .p-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .p-row:hover { background: #f8fafc; }
+    .p-row.active { border-color: var(--primary); background: #eff6ff; }
+    .p-left { display: flex; align-items: center; gap: 10px; }
+    .p-sym {
+      width: 44px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: #d1fae5; color: #065f46; }
+    .badge-rec { background: #dbeafe; color: #1e40af; }
+    .badge-miss { background: #fee2e2; color: #991b1b; }
+    .deck-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+    }
+    .big-sym {
+      width: 82px;
+      height: 82px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.9rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .big-sym small { font-size: 0.72rem; opacity: 0.9; font-weight: 600; }
+    .rec-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .rec-btn {
+      padding: 14px 24px;
+      font-size: 1rem;
+      border-radius: 14px;
+      min-width: 180px;
+    }
+    .rec-btn.recording {
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+      70% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    canvas {
+      width: 100%;
+      height: 120px;
+      background: #0f172a;
+      border-radius: 12px;
+      display: block;
+    }
+    .trim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+    .example-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .word-chip {
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .tip-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .notice {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>🎙️ 44 音素本地錄音工作站</h1>
+        <div class="subtitle">錄製純音素 → 自動裁切頭尾靜音 → 匯出 WAV／ZIP 放入 <code>audio/phonemes/</code> 後執行 <code>normalize_phonemes.py</code></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="../index.html" class="btn btn-sm" style="text-decoration:none;">← 返回拼讀教室</a>
+        <button id="btn-rescan" class="btn btn-sm">🔄 重新掃描已存在 MP3</button>
+        <button id="btn-export-zip" class="btn btn-success btn-sm" disabled>📦 一鍵打包已錄音檔為 ZIP (0)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 左側：44 音素清單 -->
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong style="white-space:nowrap;">音素完成度</strong>
+        <span id="status-summary" style="font-size:0.8rem; font-weight:700; color:var(--primary);">載入中...</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+
+      <div id="filter-pills" class="filters"></div>
+      <div id="phoneme-list" class="phoneme-list"></div>
+    </section>
+
+    <!-- 右側：錄音與波形裁切工作台 -->
+    <section class="card">
+      <div class="deck-header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div id="deck-sym" class="big-sym phonetic">/æ/<small>ae</small></div>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong id="deck-title" style="font-size:1.15rem;">ae.wav</strong>
+              <span id="deck-voicing" class="badge badge-rec">濁音</span>
+              <span id="deck-disk-status" class="badge badge-miss">尚未偵測到 MP3</span>
+            </div>
+            <div id="deck-spellings" style="font-size:0.85rem; color:var(--muted); margin-top:4px;"></div>
+            <div id="deck-examples" class="example-words"></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-prev" class="btn btn-sm">◀ 上一個</button>
+          <button id="btn-next" class="btn btn-sm">下一個 ▶</button>
+        </div>
+      </div>
+
+      <div id="deck-tip" class="tip-box"></div>
+
+      <!-- 錄音控制 -->
+      <div class="rec-controls">
+        <button id="btn-record" class="btn btn-danger rec-btn">🎙️ 開始錄音（空白鍵）</button>
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700; cursor:pointer;">
+          <input id="chk-hold-mode" type="checkbox" /> 按住錄音模式
+        </label>
+        <button id="btn-play-disk" class="btn btn-sm" disabled>💿 試聽既有 MP3</button>
+      </div>
+
+      <!-- 波形預覽 -->
+      <canvas id="wave-canvas" width="760" height="140"></canvas>
+
+      <!-- 自動去靜音與試聽下載 -->
+      <div class="trim-bar">
+        <label style="display:flex; align-items:center; gap:8px; font-weight:700;">
+          自動去靜音門檻：
+          <input id="trim-thresh" type="range" min="0.005" max="0.08" step="0.005" value="0.02" />
+          <span id="trim-thresh-val">0.020</span>
+        </label>
+        <span id="trim-info" style="color:var(--muted); font-weight:600;">尚未錄音</span>
+        <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-play-rec" class="btn btn-primary btn-sm" disabled>▶️ 試聽單音</button>
+          <button id="btn-play-rhythm" class="btn btn-sm" disabled>🥁 試聽拼讀節奏</button>
+          <button id="btn-download-one" class="btn btn-success btn-sm" disabled>⬇️ 下載 WAV</button>
+        </div>
+      </div>
+
+      <div class="notice">
+        <strong>錄音小技巧：</strong>
+        1. 清音子音（如 <code>p, t, k, f, s, sh, ch, th_voiceless</code>）請只發氣音，切勿加上「額」母音。<br />
+        2. 錄完可用「試聽拼讀節奏」確認無多餘空白，再點「一鍵打包 ZIP」解壓至 <code>audio/phonemes/</code>，最後執行 <code>python scripts/normalize_phonemes.py --remove-source</code> 轉成乾淨的 MP3。
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CAT_LABELS = {
+      short_vowel: '短母音',
+      long_vowel: '長母音與雙母音',
+      consonant: '單一子音',
+      digraph: '複合子音',
+      r_controlled: 'R 控制母音'
+    };
+    const CAT_COLORS = {
+      short_vowel: '#e11d48',
+      long_vowel: '#d97706',
+      consonant: '#0284c7',
+      digraph: '#4f46e5',
+      r_controlled: '#059669'
+    };
+
+    let phonemes = [];
+    let words = [];
+    let diskExists = new Map();     // id -> boolean
+    let recordings = new Map();     // id -> { rawSamples: Float32Array, sampleRate: number, trimmed: Float32Array, wavBlob: Blob }
+    let activeFilter = 'ALL';
+    let currentId = 'ae';
+
+    let audioCtx = null;
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let analyser = null;
+    let liveAnimId = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    async function loadData() {
+      try {
+        const [pRes, wRes] = await Promise.all([
+          fetch('../data/phonemes.json'),
+          fetch('../data/words.json')
+        ]);
+        phonemes = await pRes.json();
+        words = await wRes.json();
+        currentId = phonemes[0]?.id || 'ae';
+        await scanDiskFiles();
+        renderFilters();
+        renderList();
+        renderDeck();
+      } catch (err) {
+        showToast('讀取 data/phonemes.json 失敗，請確認使用本地伺服器開啟！');
+        console.error(err);
+      }
+    }
+
+    async function scanDiskFiles() {
+      await Promise.all(
+        phonemes.map(async (p) => {
+          try {
+            const res = await fetch(`../audio/phonemes/${p.id}.mp3`, { method: 'HEAD', cache: 'no-store' });
+            diskExists.set(p.id, res.ok);
+          } catch {
+            diskExists.set(p.id, false);
+          }
+        })
+      );
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const total = phonemes.length;
+      const done = phonemes.filter(p => diskExists.get(p.id) || recordings.has(p.id)).length;
+      const recCount = recordings.size;
+      const diskCount = phonemes.filter(p => diskExists.get(p.id)).length;
+
+      document.getElementById('status-summary').textContent =
+        `總就緒 ${done}/${total}（磁碟 MP3: ${diskCount}｜本次已錄: ${recCount}）`;
+      document.getElementById('progress-fill').style.width = `${total ? (done / total) * 100 : 0}%`;
+
+      const zipBtn = document.getElementById('btn-export-zip');
+      zipBtn.disabled = recCount === 0;
+      zipBtn.textContent = `📦 一鍵打包已錄音檔為 ZIP (${recCount})`;
+    }
+
+    function getFilteredPhonemes() {
+      return phonemes.filter(p => {
+        if (activeFilter === 'ALL') return true;
+        if (activeFilter === 'MISSING') return !diskExists.get(p.id) && !recordings.has(p.id);
+        if (activeFilter === 'RECORDED') return recordings.has(p.id);
+        return p.category === activeFilter;
+      });
+    }
+
+    function renderFilters() {
+      const items = [
+        ['ALL', '全部 (44)'],
+        ['MISSING', '尚缺'],
+        ['RECORDED', '本次已錄'],
+        ...Object.entries(CAT_LABELS)
+      ];
+      document.getElementById('filter-pills').innerHTML = items.map(([k, label]) => `
+        <button class="pill ${activeFilter === k ? 'active' : ''}" data-filter="${k}">${label}</button>
+      `).join('');
+      document.querySelectorAll('#filter-pills .pill').forEach(btn => {
+        btn.onclick = () => {
+          activeFilter = btn.dataset.filter;
+          renderFilters();
+          renderList();
+        };
+      });
+    }
+
+    function renderList() {
+      const list = getFilteredPhonemes();
+      const wrap = document.getElementById('phoneme-list');
+      wrap.innerHTML = list.map(p => {
+        const hasDisk = diskExists.get(p.id);
+        const hasRec = recordings.has(p.id);
+        let badge = '<span class="badge badge-miss">缺檔</span>';
+        if (hasRec) badge = '<span class="badge badge-rec">已錄製 ✓</span>';
+        else if (hasDisk) badge = '<span class="badge badge-ok">MP3 就緒</span>';
+
+        return `<div class="p-row ${p.id === currentId ? 'active' : ''}" data-id="${p.id}">
+          <div class="p-left">
+            <div class="p-sym phonetic" style="background:${CAT_COLORS[p.category]}">/${p.ipa}/</div>
+            <div>
+              <div style="font-weight:800; font-size:0.92rem;">${p.id} <span style="color:var(--muted); font-weight:500;">KK /${p.kk}/</span></div>
+              <div style="font-size:0.75rem; color:var(--muted);">${p.spellings.join(', ')}</div>
+            </div>
+          </div>
+          ${badge}
+        </div>`;
+      }).join('') || '<div style="padding:20px; text-align:center; color:var(--muted);">此篩選條件下無音素</div>';
+
+      wrap.querySelectorAll('.p-row').forEach(el => {
+        el.onclick = () => {
+          currentId = el.dataset.id;
+          renderList();
+          renderDeck();
+        };
+      });
+    }
+
+    function renderDeck() {
+      const p = phonemes.find(x => x.id === currentId);
+      if (!p) return;
+
+      const symEl = document.getElementById('deck-sym');
+      symEl.style.background = CAT_COLORS[p.category];
+      symEl.innerHTML = `/${p.ipa}/<small>KK /${p.kk}/</small>`;
+
+      document.getElementById('deck-title').textContent = `${p.id}.wav`;
+      const vBadge = document.getElementById('deck-voicing');
+      vBadge.textContent = p.voicing === 'voiceless' ? '清音（不震動）' : '濁音（震動）';
+      vBadge.className = `badge ${p.voicing === 'voiceless' ? 'badge-miss' : 'badge-rec'}`;
+
+      const hasDisk = diskExists.get(p.id);
+      const dBadge = document.getElementById('deck-disk-status');
+      dBadge.textContent = hasDisk ? '磁碟已有 MP3' : '磁碟尚無 MP3';
+      dBadge.className = `badge ${hasDisk ? 'badge-ok' : 'badge-miss'}`;
+      document.getElementById('btn-play-disk').disabled = !hasDisk;
+
+      document.getElementById('deck-spellings').textContent = `分類：${CAT_LABELS[p.category]} ｜ 常見拼法：${p.spellings.join('、')}`;
+      document.getElementById('deck-tip').textContent = `💡 發音口訣：${p.tip}`;
+
+      const examples = words.filter(w => w.primaryPhoneme === p.id).slice(0, 6);
+      document.getElementById('deck-examples').innerHTML = examples.map(w =>
+        `<span class="word-chip">${w.word} (${w.zh})</span>`
+      ).join('');
+
+      const rec = recordings.get(p.id);
+      document.getElementById('btn-play-rec').disabled = !rec;
+      document.getElementById('btn-play-rhythm').disabled = !rec;
+      document.getElementById('btn-download-one').disabled = !rec;
+
+      if (rec) {
+        drawWaveform(rec.rawSamples, rec.trimStart, rec.trimEnd);
+        const rawMs = Math.round((rec.rawSamples.length / rec.sampleRate) * 1000);
+        const trimMs = Math.round((rec.trimmed.length / rec.sampleRate) * 1000);
+        document.getElementById('trim-info').textContent = `原始 ${rawMs}ms → 裁切後 ${trimMs}ms`;
+      } else {
+        clearWaveform();
+        document.getElementById('trim-info').textContent = '尚未錄音';
+      }
+    }
+
+    function clearWaveform() {
+      const canvas = document.getElementById('wave-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    }
+
+    function drawWaveform(samples, trimStart = 0, trimEnd = samples.length) {
+      const canvas = document.getElementById('wave-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      // 標示被裁切的頭尾靜音區
+      const xStart = (trimStart / samples.length) * w;
+      const xEnd = (trimEnd / samples.length) * w;
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.22)';
+      ctx.fillRect(0, 0, xStart, h);
+      ctx.fillRect(xEnd, 0, w - xEnd, h);
+
+      // 繪製波形
+      const step = Math.max(1, Math.floor(samples.length / w));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const idx = x * step;
+        let min = 1, max = -1;
+        for (let j = 0; j < step && idx + j < samples.length; j++) {
+          const v = samples[idx + j];
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        ctx.moveTo(x, ((1 + min) / 2) * h);
+        ctx.lineTo(x, ((1 + max) / 2) * h);
+      }
+      ctx.stroke();
+
+      // 裁切線
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xStart, 0); ctx.lineTo(xStart, h);
+      ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, h);
+      ctx.stroke();
+    }
+
+    /** 自動裁切頭尾靜音並標準化音量 */
+    function trimAndEncode(rawSamples, sampleRate, threshold) {
+      const padSamples = Math.floor(sampleRate * 0.018);
+      let start = 0;
+      while (start < rawSamples.length && Math.abs(rawSamples[start]) < threshold) start++;
+      let end = rawSamples.length - 1;
+      while (end > start && Math.abs(rawSamples[end]) < threshold) end--;
+
+      if (end <= start) {
+        start = 0;
+        end = rawSamples.length;
+      } else {
+        start = Math.max(0, start - padSamples);
+        end = Math.min(rawSamples.length, end + padSamples);
+      }
+
+      const slice = rawSamples.slice(start, end);
+      // 峰值標準化到 0.9
+      let peak = 0;
+      for (let i = 0; i < slice.length; i++) {
+        const a = Math.abs(slice[i]);
+        if (a > peak) peak = a;
+      }
+      const gain = peak > 0.001 ? 0.9 / peak : 1.0;
+      const normalized = new Float32Array(slice.length);
+      for (let i = 0; i < slice.length; i++) {
+        normalized[i] = Math.max(-1, Math.min(1, slice[i] * gain));
+      }
+
+      const wavBlob = encodeWav(normalized, sampleRate);
+      return { trimStart: start, trimEnd: end, trimmed: normalized, wavBlob };
+    }
+
+    function encodeWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function startRecording() {
+      if (isRecording) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!mediaStream) {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false }
+          });
+        }
+        const source = ctx.createMediaStreamSource(mediaStream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          cancelAnimationFrame(liveAnimId);
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const arr = await blob.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arr);
+          const rawSamples = decoded.getChannelData(0).slice();
+          const thresh = parseFloat(document.getElementById('trim-thresh').value);
+          const processed = trimAndEncode(rawSamples, decoded.sampleRate, thresh);
+          recordings.set(currentId, { rawSamples, sampleRate: decoded.sampleRate, ...processed });
+          updateSummary();
+          renderList();
+          renderDeck();
+          showToast(`已錄製 ${currentId}.wav（已自動去頭尾靜音）`);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        const recBtn = document.getElementById('btn-record');
+        recBtn.classList.add('recording');
+        recBtn.textContent = '⏹️ 停止錄音';
+        drawLiveWaveform();
+      } catch (err) {
+        showToast('無法取得麥克風權限，請於瀏覽器允許存取麥克風。');
+        console.error(err);
+      }
+    }
+
+    function stopRecording() {
+      if (!isRecording || !mediaRecorder) return;
+      isRecording = false;
+      const recBtn = document.getElementById('btn-record');
+      recBtn.classList.remove('recording');
+      recBtn.textContent = '🎙️ 開始錄音（空白鍵）';
+      if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    }
+
+    function drawLiveWaveform() {
+      if (!isRecording || !analyser) return;
+      const canvas = document.getElementById('wave-canvas');
+      const ctx = canvas.getContext('2d');
+      const data = new Uint8Array(analyser.fftSize);
+      analyser.getByteTimeDomainData(data);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sliceW = canvas.width / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const y = (data[i] / 128.0) * (canvas.height / 2);
+        if (i === 0) ctx.moveTo(0, y);
+        else ctx.lineTo(i * sliceW, y);
+      }
+      ctx.stroke();
+      liveAnimId = requestAnimationFrame(drawLiveWaveform);
+    }
+
+    function playTrimmedRecording() {
+      const rec = recordings.get(currentId);
+      if (!rec) return Promise.resolve();
+      const ctx = getAudioCtx();
+      const buf = ctx.createBuffer(1, rec.trimmed.length, rec.sampleRate);
+      buf.copyToChannel(rec.trimmed, 0);
+      return new Promise(resolve => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.onended = resolve;
+        src.start(0);
+      });
+    }
+
+    async function playRhythmPreview() {
+      for (let i = 0; i < 3; i++) {
+        await playTrimmedRecording();
+        await new Promise(r => setTimeout(r, 280));
+      }
+    }
+
+    /** 零外部相依之無壓縮 ZIP 封裝器（Store 模式，直接打包 WAV 檔） */
+    async function buildZipBlob(entries) {
+      const crcTable = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[i] = c >>> 0;
+      }
+      const crc32 = (bytes) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const { name, blob } of entries) {
+        const nameBytes = encoder.encode(name);
+        const dataBytes = new Uint8Array(await blob.arrayBuffer());
+        const crc = crc32(dataBytes);
+
+        const localHeader = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(localHeader);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(localHeader, 30).set(nameBytes);
+
+        const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(centralHeader);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(centralHeader, 46).set(nameBytes);
+
+        localParts.push(new Uint8Array(localHeader), dataBytes);
+        centralParts.push(new Uint8Array(centralHeader));
+        offset += localHeader.byteLength + dataBytes.length;
+      }
+
+      const centralSize = centralParts.reduce((sum, p) => sum + p.byteLength, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function navigatePhoneme(delta) {
+      const list = getFilteredPhonemes();
+      if (!list.length) return;
+      const idx = list.findIndex(p => p.id === currentId);
+      const next = (idx === -1 ? 0 : (idx + delta + list.length) % list.length);
+      currentId = list[next].id;
+      renderList();
+      renderDeck();
+    }
+
+    // 綁定事件
+    const recBtn = document.getElementById('btn-record');
+    recBtn.addEventListener('pointerdown', (e) => {
+      if (document.getElementById('chk-hold-mode').checked) {
+        e.preventDefault();
+        startRecording();
+      }
+    });
+    window.addEventListener('pointerup', () => {
+      if (document.getElementById('chk-hold-mode').checked && isRecording) {
+        stopRecording();
+      }
+    });
+    recBtn.addEventListener('click', () => {
+      if (document.getElementById('chk-hold-mode').checked) return;
+      if (isRecording) stopRecording();
+      else startRecording();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+        e.preventDefault();
+        if (isRecording) stopRecording();
+        else startRecording();
+      }
+    });
+
+    document.getElementById('trim-thresh').addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      document.getElementById('trim-thresh-val').textContent = val.toFixed(3);
+      const rec = recordings.get(currentId);
+      if (rec) {
+        const processed = trimAndEncode(rec.rawSamples, rec.sampleRate, val);
+        recordings.set(currentId, { ...rec, ...processed });
+        renderDeck();
+      }
+    });
+
+    document.getElementById('btn-play-rec').onclick = playTrimmedRecording;
+    document.getElementById('btn-play-rhythm').onclick = playRhythmPreview;
+    document.getElementById('btn-play-disk').onclick = () => {
+      const a = new Audio(`../audio/phonemes/${currentId}.mp3`);
+      a.play().catch(() => showToast('無法播放磁碟 MP3'));
+    };
+    document.getElementById('btn-download-one').onclick = () => {
+      const rec = recordings.get(currentId);
+      if (rec) downloadBlob(rec.wavBlob, `${currentId}.wav`);
+    };
+    document.getElementById('btn-export-zip').onclick = async () => {
+      if (recordings.size === 0) return;
+      const entries = [...recordings.entries()].map(([id, rec]) => ({ name: `${id}.wav`, blob: rec.wavBlob }));
+      const zip = await buildZipBlob(entries);
+      downloadBlob(zip, 'phonemes_recordings.zip');
+      showToast(`已打包匯出 ${entries.length} 個音素 WAV 檔！`);
+    };
+    document.getElementById('btn-rescan').onclick = async () => {
+      await scanDiskFiles();
+      renderList();
+      renderDeck();
+      showToast('已重新掃描 audio/phonemes/ 檔案狀態');
+    };
+    document.getElementById('btn-prev').onclick = () => navigatePhoneme(-1);
+    document.getElementById('btn-next').onclick = () => navigatePhoneme(1);
+
+    loadData();
+  </script>
+</body>
+</html>
