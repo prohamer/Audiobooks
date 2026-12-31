@@ -172,7 +172,8 @@ export class TeachingView {
       const teachingVisible = !document.getElementById('view-teaching').classList.contains('hidden');
       const modalOpen = !document.getElementById('modal-audio').classList.contains('hidden') ||
                         !document.getElementById('modal-sync').classList.contains('hidden') ||
-                        !document.getElementById('modal-cert').classList.contains('hidden');
+                        !document.getElementById('modal-cert').classList.contains('hidden') ||
+                        !document.getElementById('modal-login').classList.contains('hidden');
       if (!teachingVisible || modalOpen) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
       if (e.key === 'ArrowLeft') this.navigateWord(-1);

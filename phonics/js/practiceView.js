@@ -4,7 +4,7 @@
  * Pointer Events 滑鼠與觸控拖曳＋點擊配對雙操作、智慧誘答池與錯題重練。
  */
 
-import { drawMagicArch } from './teachingView.js?v=2';
+import { drawMagicArch } from './teachingView.js?v=5';
 
 const VOWEL_CATEGORIES = new Set(['short_vowel', 'long_vowel', 'r_controlled']);
 

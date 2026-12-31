@@ -10,7 +10,7 @@
  * - 每關皆可獨立手動清除紀錄重來，不影響其他 5 關或教學／練習區歷史累積。
  */
 
-import { drawMagicArch } from './teachingView.js?v=2';
+import { drawMagicArch } from './teachingView.js?v=5';
 
 export const EXAM_STAGE_META = [
   { index: 0, title: '第 1 關｜短母音基礎', desc: '短母音 a, e, i, o, u 與基礎 CVC 拼讀' },
@@ -234,17 +234,11 @@ export class ExamView {
       this._confirmResetStage(this.state.stageIdx, true);
     });
 
-    // 證書彈窗互動
+    // 證書彈窗互動（僅評語欄可自由修改；班級／座號／姓名嚴格鎖定登入身分）
     document.getElementById('btn-cert-print').addEventListener('click', () => window.print());
-    ['cert-in-name', 'cert-in-class', 'cert-in-note'].forEach(id => {
-      document.getElementById(id).addEventListener('input', () => {
-        this.storage.updateCertProfile({
-          studentName: document.getElementById('cert-in-name').value,
-          classLabel: document.getElementById('cert-in-class').value,
-          teacherNote: document.getElementById('cert-in-note').value
-        });
-        this._syncCertPaperText();
-      });
+    document.getElementById('cert-in-note').addEventListener('input', (e) => {
+      this.storage.setTeacherNoteForCert(e.target.value);
+      this._syncCertNoteText();
     });
 
     // Pointer Events 觸控／滑鼠拖曳
@@ -376,6 +370,12 @@ export class ExamView {
     const completedCount = records.filter(r => r.completed).length;
     const totalScore = records.reduce((sum, r) => sum + r.score, 0);
     const totalDoneQs = records.reduce((sum, r) => sum + r.done, 0);
+
+    const isGuest = this.storage.isGuest();
+    const certBtn = document.getElementById('btn-exam-open-cert');
+    const guestHint = document.getElementById('exam-guest-cert-hint');
+    certBtn.classList.toggle('hidden', isGuest);
+    if (guestHint) guestHint.classList.toggle('hidden', !isGuest);
 
     document.getElementById('exam-lobby-total-score').textContent = `${totalScore} / 600 分`;
     document.getElementById('exam-lobby-stats').textContent =
@@ -796,6 +796,7 @@ export class ExamView {
     document.getElementById('exam-res-breakdown').textContent =
       `一次全對 ${rec.firstTry} 題（×2 分）＋ 訂正過關 ${rec.corrected} 題（×1 分）`;
     document.getElementById('exam-res-encourage').textContent = tier.encourage;
+    document.getElementById('btn-exam-res-cert').classList.toggle('hidden', this.storage.isGuest());
   }
 
   // ==================== 三區整合學習與認證證書彈窗 ====================
@@ -819,34 +820,44 @@ export class ExamView {
   }
 
   openCertificateModal() {
-    const cp = this.storage.getCertProfile();
+    if (this.storage.isGuest()) {
+      this.showToast('遊客模式不提供學習證書，請點右上「換人」以班級、座號、姓名登入！', 'warn');
+      return;
+    }
     const records = this.storage.getAllExamStageRecords();
     const teachSum = this.storage.getTeachingUsageSummary();
     const pracSum = this.storage.getPracticeUsageSummary();
+    const savedNote = this.storage.getTeacherNoteForCert();
 
-    document.getElementById('cert-in-name').value = cp.studentName || '';
-    document.getElementById('cert-in-class').value = cp.classLabel || '';
-    document.getElementById('cert-in-note').value = cp.teacherNote || this._buildAutoNote(records, teachSum, pracSum);
+    document.getElementById('cert-in-note').value = savedNote || this._buildAutoNote(records, teachSum, pracSum);
 
     this.renderCertificate();
     document.getElementById('modal-cert').classList.remove('hidden');
   }
 
-  _syncCertPaperText() {
-    const name = document.getElementById('cert-in-name').value.trim() || '學習者';
-    const cls = document.getElementById('cert-in-class').value.trim() || '自然發音班';
+  _syncCertNoteText() {
     const note = document.getElementById('cert-in-note').value.trim() || '持續練習，每天進步一點點！';
-    document.getElementById('cert-out-name').textContent = name;
-    document.getElementById('cert-out-class').textContent = cls;
     document.getElementById('cert-out-note').textContent = note;
   }
 
   renderCertificate() {
+    const ident = this.storage.getCurrentIdentity();
     const records = this.storage.getAllExamStageRecords();
     const teachSum = this.storage.getTeachingUsageSummary();
     const pracSum = this.storage.getPracticeUsageSummary();
 
-    this._syncCertPaperText();
+    // 證書身分嚴格綁定登入帳號，不可中途修改
+    document.getElementById('cert-locked-identity-text').textContent = ident.badgeText;
+    document.getElementById('cert-out-name').textContent = ident.studentName;
+    document.getElementById('cert-out-class').textContent = ident.displayClass;
+    const seatEl = document.getElementById('cert-out-seat');
+    if (ident.seatNo) {
+      seatEl.textContent = `${ident.seatNo} 號`;
+      seatEl.classList.remove('hidden');
+    } else {
+      seatEl.classList.add('hidden');
+    }
+    this._syncCertNoteText();
     document.getElementById('cert-out-date').textContent = new Date().toLocaleDateString('zh-TW');
 
     // 教學區

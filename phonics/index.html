@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Phonics 音標拼讀教室｜自然發音互動教學與練習</title>
-  <link rel="stylesheet" href="./css/styles.css?v=3" />
+  <link rel="stylesheet" href="./css/styles.css?v=5" />
 </head>
 <body>
   <!-- ==================== 頂部全域導覽列 ==================== -->
@@ -27,10 +27,11 @@
       </div>
 
       <div class="topbar-right">
-        <!-- 角色與班級切換膠囊 -->
-        <button id="btn-role-sync" class="btn btn-sm btn-role" type="button" title="管理多班級教學進度與師生換機碼">
-          <span id="role-pill-text">👨‍🏫 示範班級 (0/44) ▾</span>
+        <!-- 身分與紀錄庫彈窗按鈕 ＋ 快速換人 -->
+        <button id="btn-role-sync" class="btn btn-sm btn-role" type="button" title="檢視個人紀錄、匯出／匯入與查詢本機紀錄庫">
+          <span id="role-pill-text">👤 遊客模式 ▾</span>
         </button>
+        <button id="btn-logout" class="btn btn-sm" type="button" title="登出並切換其他使用者">🚪 換人</button>
 
         <!-- KK / IPA 切換 -->
         <div class="seg-switch compact" role="group" aria-label="音標系統切換">
@@ -295,6 +296,9 @@
               <div id="exam-lobby-total-score" style="font-size:1.5rem; font-weight:900; color:var(--warn);">0 / 600 分</div>
             </div>
             <button id="btn-exam-open-cert" class="btn btn-lg btn-magic" type="button">🎓 檢視／列印學習證書</button>
+            <div id="exam-guest-cert-hint" class="hidden" style="font-size:0.76rem; font-weight:700; color:var(--warn);">
+              👤 遊客模式不提供證書，請點右上「🚪 換人」以班級座號姓名登入
+            </div>
           </div>
         </div>
 
@@ -402,27 +406,27 @@
     </div>
   </div>
 
-  <!-- ==================== 彈窗 2：多班級管理與師生換機碼 ==================== -->
+  <!-- ==================== 彈窗 2：帳號管理、紀錄庫查詢與換機碼 ==================== -->
   <div id="modal-sync" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="modal-sync-title">🏫 角色切換、多班級進度與換機碼</h3>
+        <h3 id="modal-sync-title">🗂️ 使用者紀錄、匯出匯入與本機紀錄庫</h3>
         <button class="modal-close" data-close-modal="modal-sync" type="button" aria-label="關閉">✕</button>
       </div>
       <div class="modal-body">
-        <!-- 角色切換 -->
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-          <div class="seg-switch" role="group" aria-label="使用角色">
-            <button id="btn-role-teacher" class="seg-btn active" type="button">👨‍🏫 老師（多班級管理）</button>
-            <button id="btn-role-student" class="seg-btn" type="button">🎓 學生（個人自學）</button>
+        <!-- 目前登入身分與登出 -->
+        <div class="sync-identity-bar">
+          <div>
+            <div id="sync-current-identity" style="font-size:0.95rem; font-weight:900; color:var(--text);"></div>
+            <div id="sync-last-backup" style="font-size:0.75rem; color:var(--text-muted); font-weight:700;"></div>
           </div>
-          <span id="sync-last-backup" style="font-size:0.75rem; color:var(--text-muted); font-weight:700;"></span>
+          <button id="btn-sync-logout" class="btn btn-sm btn-danger-soft" type="button">🚪 登出／切換使用者</button>
         </div>
 
-        <!-- 老師多班級面板 -->
-        <div id="sync-teacher-panel" class="section-box">
+        <!-- 老師多班級面板（僅老師授課模式顯示） -->
+        <div id="sync-teacher-panel" class="section-box hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <h4>📚 班級教學進度清單</h4>
+            <h4>📚 老師班級教學進度清單</h4>
             <div style="display:flex; gap:6px;">
               <input id="input-new-class" type="text" placeholder="新班級名稱（如 502班）" style="min-height:34px; padding:4px 10px; border-radius:9px; border:1px solid var(--border-strong); font-size:0.82rem; width:170px;" />
               <button id="btn-add-class" class="btn btn-sm btn-primary" type="button">＋ 新增班級</button>
@@ -443,18 +447,19 @@
           </div>
         </div>
 
-        <!-- 學生個人面板 -->
-        <div id="sync-student-panel" class="section-box hidden">
-          <h4>🎓 學生個人學習與錯題紀錄</h4>
+        <!-- 學生／遊客個人面板 -->
+        <div id="sync-student-panel" class="section-box">
+          <h4 id="sync-student-panel-title">🎓 個人學習紀錄與單人匯出</h4>
           <div id="student-stats-summary" style="font-size:0.86rem; color:var(--text-secondary);"></div>
           <div id="student-synced-class-info" style="font-size:0.82rem; color:var(--primary); font-weight:700;"></div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button id="btn-gen-stu-code" class="btn btn-sm btn-primary" type="button">🔑 產生學生個人換機碼</button>
-            <button id="btn-clear-student-wrong" class="btn btn-sm btn-danger-soft" type="button">🧹 清空個人錯題本</button>
+            <button id="btn-export-user-json" class="btn btn-sm btn-primary" type="button">⬇️ 匯出本人紀錄 (.json)</button>
+            <button id="btn-gen-stu-code" class="btn btn-sm" type="button">🔑 產生本人換機碼 (STU1)</button>
+            <button id="btn-clear-student-wrong" class="btn btn-sm btn-danger-soft" type="button">🧹 清空錯題本</button>
           </div>
         </div>
 
-        <!-- 匯出結果顯示區 -->
+        <!-- 匯出換機碼結果顯示區 -->
         <div id="sync-export-box" class="section-box hidden">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h4 id="sync-export-title">已產生換機碼</h4>
@@ -463,28 +468,41 @@
           <textarea id="textarea-export-code" class="code-box" readonly></textarea>
         </div>
 
-        <!-- 匯入換機碼區 -->
+        <!-- 匯入紀錄區（.json 與換機碼） -->
         <div class="section-box">
-          <h4>📥 匯入換機碼（老師換機／代課交接／學生還原）</h4>
-          <textarea id="textarea-import-code" class="code-box" placeholder="貼上 TCH1-...、CLS1-... 或 STU1-... 換機碼"></textarea>
+          <h4>📥 匯入紀錄（僅存入本機紀錄庫，不會直接開啟）</h4>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <span id="sync-json-hint" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">
+              匯入學生 .json 檔後會自動存入本機紀錄庫（最多 40 人），請以吻合班級／座號／姓名登入開啟。
+            </span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-export-teacher-json" class="btn btn-sm hidden" type="button">⬇️ 下載老師班級備份 (.json)</button>
+              <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+                ⬆️ 匯入 .json 紀錄檔
+                <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <textarea id="textarea-import-code" class="code-box" placeholder="或貼上換機碼（STU1-... / CLS1-... / TCH1-...）"></textarea>
           <div id="sync-import-preview" class="info-banner hidden"></div>
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <button id="btn-parse-import" class="btn btn-sm" type="button">🔍 預覽換機碼內容</button>
             <button id="btn-apply-merge" class="btn btn-sm btn-primary hidden" type="button">➕ 合併匯入（推薦）</button>
-            <button id="btn-apply-overwrite" class="btn btn-sm btn-danger-soft hidden" type="button">♻️ 完全覆蓋</button>
+            <button id="btn-apply-overwrite" class="btn btn-sm btn-danger-soft hidden" type="button">♻️ 覆蓋匯入</button>
           </div>
         </div>
 
-        <!-- JSON 完整備份 -->
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-top:4px; border-top:1px solid var(--border);">
-          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:700;">完整檔案備份（適用教室公用電腦）</span>
-          <div style="display:flex; gap:8px;">
-            <button id="btn-export-json" class="btn btn-sm" type="button">⬇️ 下載 .json 備份</button>
-            <label class="btn btn-sm" style="cursor:pointer;">
-              ⬆️ 匯入 .json
-              <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
-            </label>
+        <!-- 本機紀錄庫查詢（開放查詢與單人匯出，不提供點擊切換登入） -->
+        <div class="section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h4>🔍 本機使用者紀錄庫查詢 <span id="sync-vault-cap" class="count-pill">0 / 40 人</span></h4>
+            <input id="sync-vault-search" type="text" placeholder="搜尋班級、座號或姓名..." style="min-height:34px; padding:4px 10px; border-radius:9px; border:1px solid var(--border-strong); font-size:0.82rem; width:190px;" />
           </div>
+          <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">
+            可供同學查詢這台裝置是否留有先前進度並單獨匯出 JSON 帶走；欲開啟紀錄仍須登出並輸入吻合的班級、座號與姓名。
+          </div>
+          <div id="sync-vault-list" class="vault-list"></div>
         </div>
       </div>
     </div>
@@ -501,14 +519,10 @@
         </div>
       </div>
       <div class="modal-body">
-        <div class="cert-controls no-print">
-          <div class="field">
-            <label for="cert-in-name">學生姓名</label>
-            <input id="cert-in-name" type="text" placeholder="輸入姓名（如 王小明）" />
-          </div>
-          <div class="field">
-            <label for="cert-in-class">班級／校名</label>
-            <input id="cert-in-class" type="text" placeholder="輸入班級（如 501 班）" />
+        <div class="cert-controls cert-controls-locked no-print">
+          <div class="cert-locked-pill">
+            <span>🔒 證書身分已綁定登入帳號（不可中途修改）：</span>
+            <strong id="cert-locked-identity-text"></strong>
           </div>
           <div class="field">
             <label for="cert-in-note">老師鼓勵評語（可自由修改）</label>
@@ -536,6 +550,7 @@
                   <span class="cert-label">學習者</span>
                   <strong id="cert-out-name" class="cert-name">學習者</strong>
                   <span id="cert-out-class" class="count-pill"></span>
+                  <span id="cert-out-seat" class="count-pill hidden"></span>
                 </div>
                 <div class="cert-date">日期：<strong id="cert-out-date"></strong></div>
               </div>
@@ -622,9 +637,78 @@
     </div>
   </div>
 
+  <!-- ==================== 彈窗 4：開機登入視窗（預設學生模式） ==================== -->
+  <div id="modal-login" class="modal-backdrop login-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-login-title">
+    <div class="modal-card modal-login-card">
+      <div class="modal-header" style="background:var(--surface-soft);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="brand-icon" style="width:34px; height:34px; font-size:0.95rem;">Ph</div>
+          <div>
+            <h3 id="modal-login-title" style="margin:0;">歡迎使用 Phonics 音標拼讀教室</h3>
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">請先登入使用者，系統將依「班級＋座號＋姓名」精準載入本機紀錄</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <form id="form-student-login" class="login-form">
+          <div class="login-fields-grid">
+            <div class="field">
+              <label for="login-class">班級（例：501）</label>
+              <input id="login-class" type="text" placeholder="如 501" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="login-seat">座號（例：5）</label>
+              <input id="login-seat" type="text" inputmode="numeric" placeholder="如 5" autocomplete="off" required />
+            </div>
+            <div class="field">
+              <label for="login-name">姓名（例：王小明）</label>
+              <input id="login-name" type="text" placeholder="輸入真實姓名" autocomplete="off" required />
+            </div>
+          </div>
+
+          <div class="login-note">
+            🔒 班級、座號、姓名三項皆吻合即載入本機紀錄並綁定學習證書（不可中途修改）。
+          </div>
+
+          <div class="login-btn-row">
+            <button id="btn-login-submit" type="submit" class="btn btn-lg btn-primary" style="flex:1;">🎓 學生登入開始學習</button>
+            <button id="btn-login-guest" type="button" class="btn btn-lg">👤 遊客模式（無證書）</button>
+          </div>
+        </form>
+
+        <!-- 匯入學生 JSON ＆ 查詢本機紀錄庫 -->
+        <div class="login-tools-bar">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            📥 匯入學生紀錄 (.json)
+            <input id="input-login-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="btn-toggle-login-vault" type="button" class="btn btn-sm">
+            🔍 查詢本機紀錄庫 <span id="login-vault-cap" class="count-pill">0/40</span>
+          </button>
+        </div>
+
+        <div id="login-vault-panel" class="section-box hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.8rem; font-weight:800; color:var(--text-secondary);">本機已存紀錄（僅供查詢與匯出，不提供點擊登入）</span>
+            <input id="login-vault-search" type="text" placeholder="搜尋班級、座號或姓名..." style="min-height:32px; padding:4px 10px; border-radius:9px; border:1px solid var(--border-strong); font-size:0.8rem; width:175px;" />
+          </div>
+          <div id="login-vault-list" class="vault-list"></div>
+        </div>
+
+        <!-- 底部低調老師授課入口 -->
+        <div class="login-teacher-footer">
+          <button id="btn-login-teacher" type="button" class="login-teacher-link">
+            👨‍🏫 老師授課模式（多班級教學進度管理）
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 容器 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>
